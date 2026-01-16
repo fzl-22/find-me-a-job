@@ -18,14 +18,18 @@ jobs:
       - name: Find jobs
         run: |
           docker run --rm \
+            -e APP_NAME=${{ github.event.repository.name }} \
             -e RAPID_LINKEDIN_API_BASE_URL=${{ vars.RAPID_LINKEDIN_API_BASE_URL }} \
             -e RAPID_LINKEDIN_API_HOST=${{ vars.RAPID_LINKEDIN_API_HOST }} \
             -e RAPID_LINKEDIN_API_KEY=${{ secrets.RAPID_LINKEDIN_API_KEY }} \
             -e TZ=${{ vars.TZ }} \
             ${{ env.DOCKER_IMAGE_NAME }} \
-            --advanced-title-filter="('Software' | 'Backend' | 'Mobile' | 'DevOps' | 'Cloud' | 'Site Reliability' | 'Developer')" \
-            --location-filter="Indonesia OR Malaysia" \
-            --type-filter="FULL_TIME,CONTRACTOR" \
-            --limit=100 \
-            --description-filter="Golang OR TypeScript OR Node.js OR JavaScript OR AWS OR Terraform OR Docker" \
-            --ai-work-arrangement-filter="On-site,Hybrid,Remote OK,Remote Solely"
+            --advanced-title-filter="${{ vars.PARAM_ADVANCED_TITLE_FILTER }}" \
+            --location-filter="${{ vars.PARAM_LOCATION_FILTER }}" \
+            --type-filter="${{ vars.PARAM_TYPE_FILTER }}" \
+            --description-filter="${{ vars.PARAM_DESCRIPTION_FILTER }}" \
+            --ai-work-arrangement-filter="${{ vars.PARAM_AI_WORK_ARRANGEMENT_FILTER }}" \
+            --ai-experience-level-filter="${{ vars.PARAM_AI_EXPERIENCE_LEVEL_FILTER }}" \
+            --description-type="${{ vars.PARAM_DESCRIPTION_TYPE }}" \
+            --limit=${{ vars.PARAM_LIMIT }} \
+            --offset=${{ vars.PARAM_OFFSET }}
