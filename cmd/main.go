@@ -58,7 +58,7 @@ func handleErrorAndExit(ctx context.Context, mailerClient mailer.Client, cfg *co
 
 	timestamp := time.Now().Format("2006-01-02 15:04:05 MST")
 
-	subject := "Job Search Failed - Find Me A Job"
+	subject := fmt.Sprintf("Job Search Failed - %s", cfg.App.Name)
 
 	body := fmt.Sprintf(`
 	<!DOCTYPE html>
