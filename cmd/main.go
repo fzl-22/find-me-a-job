@@ -12,7 +12,6 @@ import (
 )
 
 func main() {
-	// setup
 	opts := parseSearchFlags()
 
 	cfg, err := config.New()
@@ -20,20 +19,24 @@ func main() {
 		log.Fatalf("Error loading environment variables: %v", err)
 	}
 
-	// execution
+	// fetch jobs
 	linkedinClient := linkedin.New(cfg.RapidLinkedin)
-	fmt.Println("Linkedin client initialized. Fetching jobs...")
-
+	fmt.Println("Fetching jobs...")
 	jobs, err := linkedinClient.FindJobs(opts)
 	if err != nil {
 		log.Fatalf("Failed to fetch jobsL %v", err)
 	}
 	fmt.Printf("Successfully fetched %d jobs:\n", len(jobs))
 
-	// export
-	if err := saveJobsToCSV(jobs); err != nil {
-		log.Printf("Error saving CSV: %v", err)
+	// export to csv
+	filename := fmt.Sprintf("jobs_%s.csv", time.Now().Format("20060102_150405"))
+	headers := []string{"ID", "Date Posted", "Title", "Company", "Salary", "Location", "Apply URL"}
+
+	err = exporter.ToCSV(filename, jobs, headers, mapJobToRow)
+	if err != nil {
+		log.Fatalf("Error saving CSV: %v", err)
 	}
+	fmt.Printf("Saved to %s\n", filename)
 
 }
 
@@ -55,29 +58,6 @@ func parseSearchFlags() linkedin.SearchOptions {
 	fmt.Printf("--- Search Configuration ---\n%+v\n\n", opts)
 
 	return opts
-}
-
-func saveJobsToCSV(jobs []linkedin.JobPosting) error {
-	timestamp := time.Now().Format("20060102_150405")
-	filename := fmt.Sprintf("jobs_%s.csv", timestamp)
-
-	headers := []string{
-		"ID",
-		"Date Posted",
-		"Title",
-		"Company",
-		"Salary",
-		"Location",
-		"Apply URL",
-	}
-
-	fmt.Println("Linkedin jobs export started...")
-
-	err := exporter.ToCSV(filename, jobs, headers, mapJobToRow)
-	if err == nil {
-		fmt.Printf("Saved to %s\n", filename)
-	}
-	return err
 }
 
 func mapJobToRow(job linkedin.JobPosting) []string {
