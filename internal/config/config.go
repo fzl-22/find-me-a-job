@@ -2,6 +2,7 @@ package config
 
 import (
 	"find-me-a-job/internal/linkedin"
+	"find-me-a-job/internal/mailer"
 	"log"
 
 	"github.com/spf13/viper"
@@ -10,6 +11,7 @@ import (
 type Config struct {
 	App           AppConfig                    `mapstructure:"app"`
 	RapidLinkedin linkedin.RapidLinkedinConfig `mapstructure:"rapid_linkedin"`
+	Mailer        mailer.Config                `mapstructure:"mailer"`
 }
 
 type AppConfig struct {
@@ -32,6 +34,21 @@ func New() (*Config, error) {
 		return nil, err
 	}
 	if err := viper.BindEnv("rapid_linkedin.api_key", "RAPID_LINKEDIN_API_KEY"); err != nil {
+		return nil, err
+	}
+	if err := viper.BindEnv("mailer.host", "MAILER_HOST"); err != nil {
+		return nil, err
+	}
+	if err := viper.BindEnv("mailer.port", "MAILER_PORT"); err != nil {
+		return nil, err
+	}
+	if err := viper.BindEnv("mailer.username", "MAILER_USERNAME"); err != nil {
+		return nil, err
+	}
+	if err := viper.BindEnv("mailer.password", "MAILER_PASSWORD"); err != nil {
+		return nil, err
+	}
+	if err := viper.BindEnv("mailer.to", "MAILER_TO"); err != nil {
 		return nil, err
 	}
 
