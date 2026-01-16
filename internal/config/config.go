@@ -4,6 +4,7 @@ import (
 	"find-me-a-job/internal/linkedin"
 	"find-me-a-job/internal/mailer"
 	"log"
+	"strings"
 
 	"github.com/spf13/viper"
 )
@@ -15,7 +16,8 @@ type Config struct {
 }
 
 type AppConfig struct {
-	Name string `mapstructure:"name"`
+	Name            string   `mapstructure:"name"`
+	RecipientEmails []string `mapstructure:"recipient_emails"`
 }
 
 func New() (*Config, error) {
@@ -25,6 +27,9 @@ func New() (*Config, error) {
 	viper.AutomaticEnv()
 
 	if err := viper.BindEnv("app.name", "APP_NAME"); err != nil {
+		return nil, err
+	}
+	if err := viper.BindEnv("app.recipient_emails_raw", "APP_RECIPIENT_EMAILS"); err != nil {
 		return nil, err
 	}
 	if err := viper.BindEnv("rapid_linkedin.api_base_url", "RAPID_LINKEDIN_API_BASE_URL"); err != nil {
@@ -65,6 +70,19 @@ func New() (*Config, error) {
 	if err := viper.Unmarshal(&config); err != nil {
 		log.Fatalf("Unable to decode config: %v", err)
 		return nil, err
+	}
+
+	rawRecipientEmails := viper.GetString("app.recipient_emails_raw")
+	if rawRecipientEmails != "" {
+		parts := strings.Split(rawRecipientEmails, ",")
+		for _, p := range parts {
+			cleanEmail := strings.TrimSpace(p)
+			if cleanEmail != "" {
+				if cleanEmail != "" {
+					config.App.RecipientEmails = append(config.App.RecipientEmails, cleanEmail)
+				}
+			}
+		}
 	}
 
 	return &config, nil

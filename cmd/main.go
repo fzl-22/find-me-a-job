@@ -35,7 +35,7 @@ func main() {
 	fmt.Println("Fetching jobs...")
 	jobs, err := linkedinClient.FindJobs(opts)
 	if err != nil {
-		handleErrorAndExit(ctx, *mailerClient, fmt.Errorf("failed to fetch jobs %w", err))
+		handleErrorAndExit(ctx, *mailerClient, cfg.App.RecipientEmails, fmt.Errorf("failed to fetch jobs %w", err))
 	}
 	fmt.Printf("Successfully fetched %d jobs:\n", len(jobs))
 
@@ -45,13 +45,13 @@ func main() {
 
 	err = exporter.ToCSV(filename, jobs, headers, mapJobToRow)
 	if err != nil {
-		handleErrorAndExit(ctx, *mailerClient, fmt.Errorf("failed saving CSV: %w", err))
+		handleErrorAndExit(ctx, *mailerClient, cfg.App.RecipientEmails, fmt.Errorf("failed saving CSV: %w", err))
 	}
 	fmt.Printf("Saved to %s\n", filename)
 
 }
 
-func handleErrorAndExit(ctx context.Context, mailerClient mailer.Client, err error) {
+func handleErrorAndExit(ctx context.Context, mailerClient mailer.Client, recipientEmails []string, err error) {
 	log.Printf("Critical Error: %v", err)
 
 	fmt.Println("Attempting to send error email...")
@@ -60,7 +60,7 @@ func handleErrorAndExit(ctx context.Context, mailerClient mailer.Client, err err
 	body := fmt.Sprintf("The Find-Me-A-Job application encountered a critical error:\n\nError Details:\n%v\n\nPlease check the logs for more information.", err)
 
 	msg := mailerClient.NewMessage(
-		[]string{},
+		recipientEmails,
 		subject,
 		body,
 		false,
