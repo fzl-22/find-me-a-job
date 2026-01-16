@@ -117,6 +117,7 @@ To enable the workflow, you need to set up the following repository secrets and 
 ### Variables
 
 - `APP_RECIPIENT_EMAILS`: A comma-separated list of recipient email addresses.
+- `APP_TIMEOUT_SECONDS`: The maximum duration (in seconds) the application is allowed to run before timing out. Defaults to 60 seconds if not set.
 - `DOCKERHUB_USERNAME`: Your DockerHub username.
 - `MAILER_HOST`: Your email host.
 - `MAILER_PORT`: Your email port.
