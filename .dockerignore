@@ -34,3 +34,6 @@ go.work.sum
 
 # Binary executable
 bin/
+
+# GitHub Actions
+.github/
