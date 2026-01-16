@@ -40,14 +40,39 @@ func main() {
 	fmt.Printf("Successfully fetched %d jobs:\n", len(jobs))
 
 	// export to csv
-	filename := fmt.Sprintf("jobs_%s.csv", time.Now().Format("20060102_150405"))
-	headers := []string{"ID", "Date Posted", "Title", "Company", "Salary", "Location", "Apply URL"}
+	timestamp := time.Now().Format("20060102_150405")
+	filename := fmt.Sprintf("jobs_%s.csv", timestamp)
+	headers := []string{"ID", "Date Posted", "Title", "Company", "Industry", "Salary", "Remote", "Location", "Seniority", "Employment Type", "Description", "URL", "External Apply URL"}
 
 	err = exporter.ToCSV(filename, jobs, headers, mapJobToRow)
 	if err != nil {
 		handleErrorAndExit(ctx, *mailerClient, cfg, fmt.Errorf("failed saving CSV: %w", err))
 	}
 	fmt.Printf("Saved to %s\n", filename)
+
+	// send success email
+	sendSuccessEmail(ctx, *mailerClient, cfg.App.RecipientEmails, filename, timestamp, len(jobs))
+}
+
+func sendSuccessEmail(ctx context.Context, mailerClient mailer.Client, recipients []string, filename string, timestamp string, totalJobs int) {
+	fmt.Println("Sending success email with attachment...")
+
+	subject := fmt.Sprintf("Job Search Results - %s", timestamp)
+	body := fmt.Sprintf("Hello,\n\nPlease find attached the job search results for %s.\n\nTotal Jobs Found: %d", timestamp, totalJobs)
+
+	msg := mailerClient.NewMessage(
+		recipients,
+		subject,
+		body,
+		[]string{filename},
+		false,
+	)
+
+	if err := mailerClient.Send(ctx, msg); err != nil {
+		log.Printf("Failed to send success email: %v", err)
+		return
+	}
+	fmt.Println("Email sent successfully!")
 
 }
 
@@ -84,6 +109,7 @@ func handleErrorAndExit(ctx context.Context, mailerClient mailer.Client, cfg *co
 		cfg.App.RecipientEmails,
 		subject,
 		body,
+		nil,
 		true,
 	)
 
@@ -117,9 +143,19 @@ func parseSearchFlags() linkedin.SearchOptions {
 }
 
 func mapJobToRow(job linkedin.JobPosting) []string {
-	location := strings.Join(job.CitiesDerived, "; ")
+	location := strings.Join(job.LocationsDerived, "; ")
 	if location == "" {
 		location = "Unknown"
+	}
+
+	employmentType := strings.Join(job.EmploymentType, "; ")
+	if employmentType == "" {
+		employmentType = "Unknown"
+	}
+
+	var remoteDerived = "FALSE"
+	if job.RemoteDerived {
+		remoteDerived = "TRUE"
 	}
 
 	return []string{
@@ -127,8 +163,14 @@ func mapJobToRow(job linkedin.JobPosting) []string {
 		job.DatePosted,
 		job.Title,
 		job.Organization,
+		job.LinkedinOrgIndustry,
 		job.GetSalaryRange(),
+		remoteDerived,
 		location,
+		job.Seniority,
+		employmentType,
+		job.DescriptionText,
+		job.URL,
 		job.ExternalApplyURL,
 	}
 }

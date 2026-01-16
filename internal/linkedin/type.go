@@ -14,6 +14,7 @@ type JobPosting struct {
 	OrganizationURL  string   `json:"organization_url"`
 	OrganizationLogo string   `json:"organization_logo"`
 	EmploymentType   []string `json:"employment_type"`
+	URL              string   `json:"url"`
 	ExternalApplyURL string   `json:"external_apply_url"`
 	Seniority        string   `json:"seniority"`
 
@@ -23,8 +24,10 @@ type JobPosting struct {
 
 	// Derived/Computed Location Data
 	CitiesDerived    []string `json:"cities_derived"`
+	CountiesDerived  []string `json:"counties_derived"`
 	RegionsDerived   []string `json:"regions_derived"`
 	CountriesDerived []string `json:"countries_derived"`
+	LocationsDerived []string `json:"locations_derived"`
 	TimezonesDerived []string `json:"timezones_derived"`
 	RemoteDerived    bool     `json:"remote_derived"`
 

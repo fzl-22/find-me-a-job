@@ -23,10 +23,11 @@ type Client struct {
 }
 
 type Message struct {
-	To      []string
-	Subject string
-	Body    string
-	IsHTML  bool
+	To          []string
+	Subject     string
+	Body        string
+	Attachments []string
+	IsHTML      bool
 }
 
 func New(config Config) (*Client, error) {
@@ -58,12 +59,13 @@ func New(config Config) (*Client, error) {
 	}, nil
 }
 
-func (c *Client) NewMessage(to []string, subject string, body string, isHTML bool) Message {
+func (c *Client) NewMessage(to []string, subject string, body string, attachments []string, isHTML bool) Message {
 	return Message{
-		To:      to,
-		Subject: subject,
-		Body:    body,
-		IsHTML:  isHTML,
+		To:          to,
+		Subject:     subject,
+		Body:        body,
+		Attachments: attachments,
+		IsHTML:      isHTML,
 	}
 }
 
@@ -77,13 +79,18 @@ func (c *Client) Send(ctx context.Context, msg Message) error {
 	}
 
 	m.Subject(msg.Subject)
+
+	for _, file := range msg.Attachments {
+		m.AttachFile(file)
+	}
+
 	if msg.IsHTML {
 		m.SetBodyString(mail.TypeTextHTML, msg.Body)
 	} else {
 		m.SetBodyString(mail.TypeTextPlain, msg.Body)
 	}
 
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 
 	return c.client.DialAndSendWithContext(ctx, m)
