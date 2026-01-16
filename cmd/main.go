@@ -2,25 +2,14 @@ package main
 
 import (
 	"find-me-a-job/internal/config"
+	"find-me-a-job/internal/linkedin"
 	"flag"
 	"fmt"
 	"log"
 )
 
-type SearchOptions struct {
-	AdvancedTitleFilter     string
-	LocationFilter          string
-	DescriptionFilter       string
-	TypeFilter              string
-	AIExperienceLevelFilter string
-	AIWorkArrangementFilter string
-	DescriptionType         string
-	Limit                   int
-	Offset                  int
-}
-
 func main() {
-	var opts SearchOptions
+	var opts linkedin.SearchOptions
 
 	flag.StringVar(&opts.AdvancedTitleFilter, "advanced-title-filter", "", "Advanced Title filter which enables more features like parenthesis, 'AND', and prefix searching.")
 	flag.StringVar(&opts.LocationFilter, "location-filter", "", "Filter on location.")
@@ -41,5 +30,23 @@ func main() {
 		log.Fatalf("Error loading environment variables: %v", err)
 	}
 
-	fmt.Printf("--- Config ---\n%v\n", cfg)
+	linkedinClient := linkedin.New(cfg.RapidLinkedin)
+	fmt.Println("Linkedin client initialized. Fetching jobs...")
+
+	jobs, err := linkedinClient.FindJobs(opts)
+	if err != nil {
+		log.Fatalf("Failed to fetch jobsL %v", err)
+	}
+
+	fmt.Printf("Successfully fetched %d jobs:\n", len(jobs))
+	fmt.Println("---------------------------------------------------")
+
+	for _, job := range jobs {
+		fmt.Printf(
+			"Title: %s\nCompany: %s\nSalary: %s\n\n",
+			job.Title,
+			job.Organization,
+			job.GetSalaryRange(),
+		)
+	}
 }

@@ -1,24 +1,19 @@
 package config
 
 import (
+	"find-me-a-job/internal/linkedin"
 	"log"
 
 	"github.com/spf13/viper"
 )
 
 type Config struct {
-	App           AppConfig           `mapstructure:"app"`
-	RapidLinkedin RapidLinkedinConfig `mapstructure:"rapid_linkedin"`
+	App           AppConfig                    `mapstructure:"app"`
+	RapidLinkedin linkedin.RapidLinkedinConfig `mapstructure:"rapid_linkedin"`
 }
 
 type AppConfig struct {
 	Name string `mapstructure:"name"`
-}
-
-type RapidLinkedinConfig struct {
-	ApiUrl  string `mapstructure:"api_url"`
-	ApiHost string `mapstructure:"api_host"`
-	ApiKey  string `mapstructure:"api_key"`
 }
 
 func New() (*Config, error) {
@@ -30,7 +25,7 @@ func New() (*Config, error) {
 	if err := viper.BindEnv("app.name", "APP_NAME"); err != nil {
 		return nil, err
 	}
-	if err := viper.BindEnv("rapid_linkedin.api_url", "RAPID_LINKEDIN_API_URL"); err != nil {
+	if err := viper.BindEnv("rapid_linkedin.api_base_url", "RAPID_LINKEDIN_API_BASE_URL"); err != nil {
 		return nil, err
 	}
 	if err := viper.BindEnv("rapid_linkedin.api_host", "RAPID_LINKEDIN_API_HOST"); err != nil {

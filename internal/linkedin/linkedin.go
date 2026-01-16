@@ -1,0 +1,112 @@
+package linkedin
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strconv"
+	"time"
+)
+
+type RapidLinkedinConfig struct {
+	ApiBaseURL string `mapstructure:"api_base_url"`
+	ApiHost    string `mapstructure:"api_host"`
+	ApiKey     string `mapstructure:"api_key"`
+}
+
+type SearchOptions struct {
+	AdvancedTitleFilter     string
+	LocationFilter          string
+	DescriptionFilter       string
+	TypeFilter              string
+	AIExperienceLevelFilter string
+	AIWorkArrangementFilter string
+	DescriptionType         string
+	Limit                   int
+	Offset                  int
+}
+
+type Client struct {
+	config     RapidLinkedinConfig
+	httpClient *http.Client
+}
+
+func New(config RapidLinkedinConfig) *Client {
+	return &Client{
+		config: config,
+		httpClient: &http.Client{
+			Timeout: 10 * time.Second,
+		},
+	}
+}
+
+func (c *Client) FindJobs(opts SearchOptions) ([]JobPosting, error) {
+	url, err := c.buildURL(opts)
+	if err != nil {
+		return nil, fmt.Errorf("failed to build url: %w", err)
+	}
+
+	req, err := http.NewRequest("GET", url, nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+
+	req.Header.Add("x-rapidapi-host", c.config.ApiHost)
+	req.Header.Add("x-rapidapi-key", c.config.ApiKey)
+
+	res, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("failed to send request: %w", err)
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode < 200 || res.StatusCode >= 300 {
+		errBody, _ := io.ReadAll(res.Body)
+		return nil, fmt.Errorf("api request failed (status %d): %s", res.StatusCode, string(errBody))
+	}
+
+	var jobs []JobPosting
+	if err := json.NewDecoder(res.Body).Decode(&jobs); err != nil {
+		return nil, fmt.Errorf("failed to decode json: %w", err)
+	}
+
+	return jobs, nil
+}
+
+func (c *Client) buildURL(opts SearchOptions) (string, error) {
+	u := url.URL{
+		Scheme: "https",
+		Host:   c.config.ApiHost,
+		Path:   "/active-jb-24h",
+	}
+
+	q := u.Query()
+
+	q.Set("limit", strconv.Itoa(opts.Limit))
+	q.Set("offset", strconv.Itoa(opts.Offset))
+	q.Set("description_type", opts.DescriptionType)
+
+	if opts.AdvancedTitleFilter != "" {
+		q.Set("advanced_title_filter", opts.AdvancedTitleFilter)
+	}
+	if opts.LocationFilter != "" {
+		q.Set("location_filter", opts.LocationFilter)
+	}
+	if opts.DescriptionFilter != "" {
+		q.Set("description_filter", opts.DescriptionFilter)
+	}
+	if opts.TypeFilter != "" {
+		q.Set("type_filter", opts.TypeFilter)
+	}
+	if opts.AIExperienceLevelFilter != "" {
+		q.Set("ai_experience_level_filter", opts.AIExperienceLevelFilter)
+	}
+	if opts.AIWorkArrangementFilter != "" {
+		q.Set("ai_work_arrangement_filter", opts.AIWorkArrangementFilter)
+	}
+
+	u.RawQuery = q.Encode()
+	return u.String(), nil
+}
