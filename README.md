@@ -54,26 +54,36 @@ I built this project to automate the tedious process of searching for jobs on Li
 
     ```bash
     docker run --env-file .env find-me-a-job \
-      --advanced-title-filter="('Software' | 'Backend' | 'Mobile' | 'DevOps' | 'Cloud' | 'Site Reliability' | 'Developer')" \
-      --location-filter="Indonesia OR Malaysia" \
-      --description-filter="Golang OR TypeScript OR Node.js OR JavaScript OR AWS OR Terraform OR Docker" \
-      --type-filter="FULL_TIME,CONTRACTOR" \
-      --ai-work-arrangement-filter="On-site,Hybrid,Remote OK,Remote Solely" \
-      --ai-experience-level-filter="0-2,2-5" \
-      --limit=100 \
-      --offset=0
+        --advanced-title-filter="('Software' | 'Backend' | 'Mobile' | 'DevOps' | 'Cloud' | 'Site Reliability' | 'Developer')" \
+        --location-filter="Indonesia OR Malaysia" \
+        --description-filter="Golang OR TypeScript OR Node.js OR JavaScript OR AWS OR Terraform OR Docker" \
+        --type-filter="FULL_TIME,CONTRACTOR" \
+        --ai-work-arrangement-filter="On-site,Hybrid,Remote OK,Remote Solely" \
+        --ai-experience-level-filter="0-2,2-5" \
+        --limit=100 \
+        --offset=0
     ```
 
 ### With Make
 
 ```bash
-make run
+make run ARGS="--advanced-title-filter=\"('Software' | 'Backend' | 'Mobile' | 'DevOps' | 'Cloud' | 'Site Reliability' | 'Developer')\" --location-filter=\"Indonesia OR Malaysia\" --description-filter=\"Golang OR TypeScript OR Node.js OR JavaScript OR AWS OR Terraform OR Docker\" --type-filter=\"FULL_TIME,CONTRACTOR\" --ai-work-arrangement-filter=\"On-site,Hybrid,Remote OK,Remote Solely\" --ai-experience-level-filter=\"0-2,2-5\" --limit=100 --offset=0"
 ```
 
 ### With Go
 
 ```bash
-go run cmd/main.go
+make build
+
+bin/find-me-a-job \
+    --advanced-title-filter="('Software' | 'Backend' | 'Mobile' | 'DevOps' | 'Cloud' | 'Site Reliability' | 'Developer')" \
+    --location-filter="Indonesia OR Malaysia" \
+    --description-filter="Golang OR TypeScript OR Node.js OR JavaScript OR AWS OR Terraform OR Docker" \
+    --type-filter="FULL_TIME,CONTRACTOR" \
+    --ai-work-arrangement-filter="On-site,Hybrid,Remote OK,Remote Solely" \
+    --ai-experience-level-filter="0-2,2-5" \
+    --limit=100 \
+    --offset=0
 ```
 
 ## Search Flags
