@@ -35,7 +35,7 @@ func main() {
 	fmt.Println("Fetching jobs...")
 	jobs, err := linkedinClient.FindJobs(opts)
 	if err != nil {
-		handleErrorAndExit(ctx, *mailerClient, cfg.App.RecipientEmails, fmt.Errorf("failed to fetch jobs %w", err))
+		handleErrorAndExit(ctx, *mailerClient, cfg, fmt.Errorf("failed to fetch jobs %w", err))
 	}
 	fmt.Printf("Successfully fetched %d jobs:\n", len(jobs))
 
@@ -45,22 +45,43 @@ func main() {
 
 	err = exporter.ToCSV(filename, jobs, headers, mapJobToRow)
 	if err != nil {
-		handleErrorAndExit(ctx, *mailerClient, cfg.App.RecipientEmails, fmt.Errorf("failed saving CSV: %w", err))
+		handleErrorAndExit(ctx, *mailerClient, cfg, fmt.Errorf("failed saving CSV: %w", err))
 	}
 	fmt.Printf("Saved to %s\n", filename)
 
 }
 
-func handleErrorAndExit(ctx context.Context, mailerClient mailer.Client, recipientEmails []string, err error) {
+func handleErrorAndExit(ctx context.Context, mailerClient mailer.Client, cfg *config.Config, err error) {
 	log.Printf("Critical Error: %v", err)
 
 	fmt.Println("Attempting to send error email...")
 
-	subject := "Job Search Application Failed ❌"
-	body := fmt.Sprintf("The Find-Me-A-Job application encountered a critical error:\n\nError Details:\n%v\n\nPlease check the logs for more information.", err)
+	timestamp := time.Now().Format("2006-01-02 15:04:05 MST")
+
+	subject := "Job Search Failed - Find Me A Job"
+
+	body := fmt.Sprintf(`
+	<!DOCTYPE html>
+	<html>
+	<body>
+		<h2>Application Failure Report</h2>
+		<p>The <b>%s</b> scheduled task encountered a critical error and could not complete.</p>
+		
+		<ul>
+			<li><b>Timestamp:</b> %s</li>
+			<li><b>Status:</b> <span style="color: red;">Failed ❌</span></li>
+		</ul>
+
+		<h3>Error Details:</h3>
+		<pre style="background-color: #f4f4f4; padding: 15px; border-radius: 5px; border: 1px solid #ddd; font-family: monospace;">%v</pre>
+
+		<p><i>Please check the container logs in GitHub Actions for the full stack trace.</i></p>
+	</body>
+	</html>
+	`, cfg.App.Name, timestamp, err)
 
 	msg := mailerClient.NewMessage(
-		recipientEmails,
+		cfg.App.RecipientEmails,
 		subject,
 		body,
 		false,
