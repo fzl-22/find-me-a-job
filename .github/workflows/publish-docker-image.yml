@@ -32,6 +32,7 @@ jobs:
           context: .
           file: Dockerfile
           push: true
+          target: final 
           tags: |
             ${{ vars.DOCKERHUB_USERNAME }}/${{ github.event.repository.name }}:latest
             ${{ vars.DOCKERHUB_USERNAME }}/${{ github.event.repository.name }}:${{ github.sha }}

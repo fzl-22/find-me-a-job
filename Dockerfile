@@ -21,7 +21,7 @@ COPY . .
 
 RUN make build
 
-FROM scratch
+FROM scratch AS final
 
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=builder /usr/share/zoneinfo /usr/share/zoneinfo
