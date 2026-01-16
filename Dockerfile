@@ -13,6 +13,8 @@ RUN adduser \
     --uid 10001 \
     appuser
 
+RUN mkdir /app-data && chown 10001:10001 /app-data
+
 COPY go.mod go.sum Makefile ./
 
 RUN make install
@@ -28,8 +30,11 @@ COPY --from=builder /usr/share/zoneinfo /usr/share/zoneinfo
 COPY --from=builder /etc/passwd /etc/passwd
 COPY --from=builder /etc/group /etc/group
 
+COPY --from=builder --chown=10001:10001 /app-data /app-data
 COPY --from=builder /src/bin/find-me-a-job /bin/find-me-a-job
 
 USER appuser:appuser
+
+WORKDIR /app-data
 
 ENTRYPOINT [ "/bin/find-me-a-job" ]
