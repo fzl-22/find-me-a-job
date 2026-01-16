@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  find-jobs-daily:
+  find-jobs:
     runs-on: ubuntu-latest
     env:
       DOCKER_IMAGE_NAME: ${{ vars.DOCKERHUB_USERNAME }}/${{ github.event.repository.name }}:latest
