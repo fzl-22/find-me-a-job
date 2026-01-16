@@ -32,7 +32,7 @@ I built this project to automate the tedious process of searching for jobs on Li
 
     Adjust the `.env` according to your desired configuration.
 
-    > _Note_: You can get your `RAPID_LINKEDIN_API_KEY` from [RapidAPI](https://rapidapi.com/p/linkedin-job-search-api). Basic pla (free) is enough.
+    > _Note_: You can get your `RAPID_LINKEDIN_API_KEY` from [RapidAPI](https://rapidapi.com/p/linkedin-job-search-api). Basic plan (free) is enough.
 
 3.  **Install dependencies:**
 
