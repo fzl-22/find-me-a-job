@@ -18,6 +18,7 @@ type Config struct {
 type AppConfig struct {
 	Name            string   `mapstructure:"name"`
 	RecipientEmails []string `mapstructure:"recipient_emails"`
+	TimeoutSeconds  int      `mapstructure:"timeout_seconds"`
 }
 
 func New() (*Config, error) {
@@ -30,6 +31,9 @@ func New() (*Config, error) {
 		return nil, err
 	}
 	if err := viper.BindEnv("app.recipient_emails_raw", "APP_RECIPIENT_EMAILS"); err != nil {
+		return nil, err
+	}
+	if err := viper.BindEnv("app.timeout_seconds", "APP_TIMEOUT_SECONDS"); err != nil {
 		return nil, err
 	}
 	if err := viper.BindEnv("rapid_linkedin.api_base_url", "RAPID_LINKEDIN_API_BASE_URL"); err != nil {

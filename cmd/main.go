@@ -8,118 +8,71 @@ import (
 	"find-me-a-job/internal/mailer"
 	"flag"
 	"fmt"
-	"log"
+	"log/slog"
 	"os"
 	"strings"
 	"time"
 )
 
 func main() {
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	slog.SetDefault(logger)
+
+	if err := run(); err != nil {
+		slog.Error("Application failed", "error", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	opts := parseSearchFlags()
 
 	cfg, err := config.New()
 	if err != nil {
-		log.Fatalf("Error loading environment variables: %v", err)
+		return fmt.Errorf("config load failed: %w", err)
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	timeout := time.Duration(cfg.App.TimeoutSeconds) * time.Second
+	if timeout == 0 {
+		timeout = 60 * time.Second
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
 	mailerClient, err := mailer.New(cfg.Mailer)
 	if err != nil {
-		log.Fatalf("Error creating mailer client: %v", err)
+		return fmt.Errorf("mailer init failed: %w", err)
 	}
 
-	// fetch jobs
-	linkedinClient := linkedin.New(cfg.RapidLinkedin)
-	fmt.Println("Fetching jobs...")
+	linkedinClient := linkedin.New(cfg.RapidLinkedin, timeout)
+
+	slog.Info("Starting job search", "limit", opts.Limit)
+
 	jobs, err := linkedinClient.FindJobs(opts)
 	if err != nil {
-		handleErrorAndExit(ctx, *mailerClient, cfg, fmt.Errorf("failed to fetch jobs %w", err))
+		sendErrorEmail(ctx, *mailerClient, cfg, err)
+		return fmt.Errorf("fetch jobs failed: %w", err)
 	}
-	fmt.Printf("Successfully fetched %d jobs:\n", len(jobs))
 
-	// export to csv
+	slog.Info("Jobs fetched successfully", "count", len(jobs))
+
 	timestamp := time.Now().Format("20060102_150405")
 	filename := fmt.Sprintf("jobs_%s.csv", timestamp)
 	headers := []string{"ID", "Date Posted", "Title", "Company", "Industry", "Salary", "Remote", "Location", "Seniority", "Employment Type", "Description", "URL", "External Apply URL"}
 
-	err = exporter.ToCSV(filename, jobs, headers, mapJobToRow)
-	if err != nil {
-		handleErrorAndExit(ctx, *mailerClient, cfg, fmt.Errorf("failed saving CSV: %w", err))
-	}
-	fmt.Printf("Saved to %s\n", filename)
-
-	// send success email
-	sendSuccessEmail(ctx, *mailerClient, cfg.App.RecipientEmails, filename, timestamp, len(jobs))
-}
-
-func sendSuccessEmail(ctx context.Context, mailerClient mailer.Client, recipients []string, filename string, timestamp string, totalJobs int) {
-	fmt.Println("Sending success email with attachment...")
-
-	subject := fmt.Sprintf("Job Search Results - %s", timestamp)
-	body := fmt.Sprintf("Hello,\n\nPlease find attached the job search results for %s.\n\nTotal Jobs Found: %d", timestamp, totalJobs)
-
-	msg := mailerClient.NewMessage(
-		recipients,
-		subject,
-		body,
-		[]string{filename},
-		false,
-	)
-
-	if err := mailerClient.Send(ctx, msg); err != nil {
-		log.Printf("Failed to send success email: %v", err)
-		return
-	}
-	fmt.Println("Email sent successfully!")
-
-}
-
-func handleErrorAndExit(ctx context.Context, mailerClient mailer.Client, cfg *config.Config, err error) {
-	log.Printf("Critical Error: %v", err)
-
-	fmt.Println("Attempting to send error email...")
-
-	timestamp := time.Now().Format("2006-01-02 15:04:05 MST")
-
-	subject := fmt.Sprintf("Job Search Failed - %s", cfg.App.Name)
-
-	body := fmt.Sprintf(`
-	<!DOCTYPE html>
-	<html>
-	<body>
-		<h2>Application Failure Report</h2>
-		<p>The <b>%s</b> scheduled task encountered a critical error and could not complete.</p>
-		
-		<ul>
-			<li><b>Timestamp:</b> %s</li>
-			<li><b>Status:</b> <span style="color: red;">Failed ❌</span></li>
-		</ul>
-
-		<h3>Error Details:</h3>
-		<pre style="background-color: #f4f4f4; padding: 15px; border-radius: 5px; border: 1px solid #ddd; font-family: monospace;">%v</pre>
-
-		<p><i>Please check the container logs in GitHub Actions for the full stack trace.</i></p>
-	</body>
-	</html>
-	`, cfg.App.Name, timestamp, err)
-
-	msg := mailerClient.NewMessage(
-		cfg.App.RecipientEmails,
-		subject,
-		body,
-		nil,
-		true,
-	)
-
-	if mailErr := mailerClient.Send(ctx, msg); mailErr != nil {
-		log.Printf("Failed to send error email %v", mailErr)
-	} else {
-		fmt.Println("Error alert sent.")
+	if err := exporter.ToCSV(filename, jobs, headers, mapJobToRow); err != nil {
+		sendErrorEmail(ctx, *mailerClient, cfg, err)
+		return fmt.Errorf("csv export failed: %w", err)
 	}
 
-	os.Exit(1)
+	slog.Info("CSV saved", "filename", filename)
+
+	if err := sendSuccessEmail(ctx, *mailerClient, cfg.App.RecipientEmails, filename, timestamp, len(jobs)); err != nil {
+		slog.Warn("Failed to send success email", "error", err)
+	}
+
+	return nil
 }
 
 func parseSearchFlags() linkedin.SearchOptions {
@@ -142,7 +95,54 @@ func parseSearchFlags() linkedin.SearchOptions {
 	return opts
 }
 
+func sendSuccessEmail(ctx context.Context, client mailer.Client, recipients []string, filename string, timestamp string, totalJobs int) error {
+	subject := fmt.Sprintf("Job Search Results - %s", timestamp)
+	body := fmt.Sprintf("Hello,\n\nPlease find attached the job search results for %s.\n\nTotal Jobs Found: %d", timestamp, totalJobs)
+	attachments := []string{filename}
+
+	msg := client.NewMessage(recipients, subject, body, attachments, false)
+	return client.Send(ctx, msg)
+}
+
+func sendErrorEmail(ctx context.Context, client mailer.Client, cfg *config.Config, err error) {
+	slog.Info("Attempting to send error alert...")
+
+	timestamp := time.Now().Format(time.RFC1123)
+	subject := fmt.Sprintf("Job Search Failed - %s", cfg.App.Name)
+	body := fmt.Sprintf(`
+	<!DOCTYPE html>
+	<html>
+	<body>
+		<h2>Application Failure Report</h2>
+		<p>The <b>%s</b> scheduled task encountered a critical error and could not complete.</p>
+		
+		<ul>
+			<li><b>Timestamp:</b> %s</li>
+			<li><b>Status:</b> <span style="color: red;">Failed ❌</span></li>
+		</ul>
+
+		<h3>Error Details:</h3>
+		<pre style="background-color: #f4f4f4; padding: 15px; border-radius: 5px; border: 1px solid #ddd; font-family: monospace;">%v</pre>
+
+		<p><i>Please check the container logs in GitHub Actions for the full stack trace.</i></p>
+	</body>
+	</html>
+	`, cfg.App.Name, timestamp, err)
+
+	msg := client.NewMessage(cfg.App.RecipientEmails, subject, body, nil, true)
+	if err := client.Send(ctx, msg); err != nil {
+		slog.Error("Failed to send error email", "error", err)
+	}
+}
+
 func mapJobToRow(job linkedin.JobPosting) []string {
+	sanitize := func(s string) string {
+		if len(s) > 0 && (s[0] == '=' || s[0] == '+' || s[0] == '-' || s[0] == '@') {
+			return "'" + s
+		}
+		return s
+	}
+
 	location := strings.Join(job.LocationsDerived, "; ")
 	if location == "" {
 		location = "Unknown"
@@ -159,18 +159,18 @@ func mapJobToRow(job linkedin.JobPosting) []string {
 	}
 
 	return []string{
-		job.ID,
-		job.DatePosted,
-		job.Title,
-		job.Organization,
-		job.LinkedinOrgIndustry,
-		job.GetSalaryRange(),
-		remoteDerived,
-		location,
-		job.Seniority,
-		employmentType,
-		job.DescriptionText,
-		job.URL,
-		job.ExternalApplyURL,
+		sanitize(job.ID),
+		sanitize(job.DatePosted),
+		sanitize(job.Title),
+		sanitize(job.Organization),
+		sanitize(job.LinkedinOrgIndustry),
+		sanitize(job.GetSalaryRange()),
+		sanitize(remoteDerived),
+		sanitize(location),
+		sanitize(job.Seniority),
+		sanitize(employmentType),
+		sanitize(job.DescriptionText),
+		sanitize(job.URL),
+		sanitize(job.ExternalApplyURL),
 	}
 }

@@ -37,11 +37,14 @@ type Client struct {
 	httpClient *http.Client
 }
 
-func New(config RapidLinkedinConfig) *Client {
+func New(config RapidLinkedinConfig, timeout time.Duration) *Client {
+	if timeout == 0 {
+		timeout = 10 * time.Second
+	}
 	return &Client{
 		config: config,
 		httpClient: &http.Client{
-			Timeout: 10 * time.Second,
+			Timeout: timeout,
 		},
 	}
 }
