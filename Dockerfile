@@ -32,4 +32,4 @@ COPY --from=builder /src/bin/find-me-a-job /bin/find-me-a-job
 
 USER appuser:appuser
 
-CMD ["/bin/find-me-a-job"]
+ENTRYPOINT [ "/bin/find-me-a-job" ]
