@@ -18,10 +18,10 @@ jobs:
       - name: Find jobs
         run: |
           docker run --rm \
-            -e RAPID_LINKEDIN_API_BASE_URL=${{ vars.RAPID_LINKEDIN_API_BASE_URL }}
-            -e RAPID_LINKEDIN_API_HOST=${{ vars.RAPID_LINKEDIN_API_HOST }}
-            -e RAPID_LINKEDIN_API_HOST=${{ secrets.RAPID_LINKEDIN_API_KEY }}
-            -e TZ=${{ vars.TZ }}
+            -e RAPID_LINKEDIN_API_BASE_URL=${{ vars.RAPID_LINKEDIN_API_BASE_URL }} \
+            -e RAPID_LINKEDIN_API_HOST=${{ vars.RAPID_LINKEDIN_API_HOST }} \
+            -e RAPID_LINKEDIN_API_HOST=${{ secrets.RAPID_LINKEDIN_API_KEY }} \
+            -e TZ=${{ vars.TZ }} \
             ${{ env.DOCKER_IMAGE_NAME }} \
             --advanced-title-filter="('Software' | 'Backend' | 'Mobile' | 'DevOps' | 'Cloud' | 'Site Reliability' | 'Developer')" \
             --location-filter="Indonesia OR Malaysia" \
