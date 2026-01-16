@@ -48,7 +48,7 @@ func New() (*Config, error) {
 	if err := viper.BindEnv("mailer.password", "MAILER_PASSWORD"); err != nil {
 		return nil, err
 	}
-	if err := viper.BindEnv("mailer.to", "MAILER_TO"); err != nil {
+	if err := viper.BindEnv("mailer.from", "MAILER_FROM"); err != nil {
 		return nil, err
 	}
 

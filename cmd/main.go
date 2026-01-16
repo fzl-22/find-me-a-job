@@ -1,12 +1,15 @@
 package main
 
 import (
+	"context"
 	"find-me-a-job/internal/config"
 	"find-me-a-job/internal/exporter"
 	"find-me-a-job/internal/linkedin"
+	"find-me-a-job/internal/mailer"
 	"flag"
 	"fmt"
 	"log"
+	"os"
 	"strings"
 	"time"
 )
@@ -19,12 +22,20 @@ func main() {
 		log.Fatalf("Error loading environment variables: %v", err)
 	}
 
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	mailerClient, err := mailer.New(cfg.Mailer)
+	if err != nil {
+		log.Fatalf("Error creating mailer client: %v", err)
+	}
+
 	// fetch jobs
 	linkedinClient := linkedin.New(cfg.RapidLinkedin)
 	fmt.Println("Fetching jobs...")
 	jobs, err := linkedinClient.FindJobs(opts)
 	if err != nil {
-		log.Fatalf("Failed to fetch jobsL %v", err)
+		handleErrorAndExit(ctx, *mailerClient, fmt.Errorf("failed to fetch jobs %w", err))
 	}
 	fmt.Printf("Successfully fetched %d jobs:\n", len(jobs))
 
@@ -34,10 +45,34 @@ func main() {
 
 	err = exporter.ToCSV(filename, jobs, headers, mapJobToRow)
 	if err != nil {
-		log.Fatalf("Error saving CSV: %v", err)
+		handleErrorAndExit(ctx, *mailerClient, fmt.Errorf("failed saving CSV: %w", err))
 	}
 	fmt.Printf("Saved to %s\n", filename)
 
+}
+
+func handleErrorAndExit(ctx context.Context, mailerClient mailer.Client, err error) {
+	log.Printf("Critical Error: %v", err)
+
+	fmt.Println("Attempting to send error email...")
+
+	subject := "Job Search Application Failed ❌"
+	body := fmt.Sprintf("The Find-Me-A-Job application encountered a critical error:\n\nError Details:\n%v\n\nPlease check the logs for more information.", err)
+
+	msg := mailerClient.NewMessage(
+		[]string{},
+		subject,
+		body,
+		false,
+	)
+
+	if mailErr := mailerClient.Send(ctx, msg); err != nil {
+		log.Printf("Failed to send error email %v", mailErr)
+	} else {
+		fmt.Println(fmt.Println("Error alert sent."))
+	}
+
+	os.Exit(1)
 }
 
 func parseSearchFlags() linkedin.SearchOptions {
