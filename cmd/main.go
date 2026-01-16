@@ -84,13 +84,13 @@ func handleErrorAndExit(ctx context.Context, mailerClient mailer.Client, cfg *co
 		cfg.App.RecipientEmails,
 		subject,
 		body,
-		false,
+		true,
 	)
 
 	if mailErr := mailerClient.Send(ctx, msg); mailErr != nil {
 		log.Printf("Failed to send error email %v", mailErr)
 	} else {
-		fmt.Println(fmt.Println("Error alert sent."))
+		fmt.Println("Error alert sent.")
 	}
 
 	os.Exit(1)
