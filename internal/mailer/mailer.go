@@ -69,7 +69,7 @@ func (c *Client) NewMessage(to []string, subject string, body string, isHTML boo
 
 func (c *Client) Send(ctx context.Context, msg Message) error {
 	m := mail.NewMsg()
-	if err := m.From(c.config.Host); err != nil {
+	if err := m.From(c.config.Username); err != nil {
 		return fmt.Errorf("failed to set from address: %w", err)
 	}
 	if err := m.To(msg.To...); err != nil {
