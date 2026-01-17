@@ -135,3 +135,8 @@ To enable the workflow, you need to set up the following repository secrets and 
 - `RAPID_LINKEDIN_API_BASE_URL`: The RapidAPI LinkedIn API base URL.
 - `RAPID_LINKEDIN_API_HOST`: The RapidAPI LinkedIn API host.
 - `TZ`: The timezone to use.
+
+## What to Do Next?
+
+- Resume matching using LLM, resulting a match score and match reason columns to the CSV export.
+- For any job with a match score > 80, automaticaly generate a tailored cover letter. Save the cover letters as txt files, zip them, and attach the zip file to the email.
