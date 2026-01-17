@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"find-me-a-job/internal/ai"
 	"fmt"
-	"log/slog"
 )
 
 type Client struct {
@@ -13,8 +12,8 @@ type Client struct {
 }
 
 type JobMatchResult struct {
-	MatchScore  int
-	MatchReason string
+	MatchScore  int    `json:"match_score"`
+	MatchReason string `json:"match_reason"`
 }
 
 func NewClient(aiClient *ai.Client) *Client {
@@ -50,8 +49,6 @@ func (c *Client) AnalyzeJobMatch(ctx context.Context, resume string, jobDescript
 	if err != nil {
 		return nil, fmt.Errorf("failed to generate content: %w", err)
 	}
-
-	slog.Info("GenerateContent", "jsonString", jsonString)
 
 	var matchResult JobMatchResult
 	if err := json.Unmarshal([]byte(jsonString), &matchResult); err != nil {
