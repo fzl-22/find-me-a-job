@@ -2,6 +2,7 @@ package gemini
 
 import (
 	"context"
+	"find-me-a-job/internal/ai"
 	"fmt"
 
 	"google.golang.org/genai"
@@ -24,12 +25,21 @@ func NewGemini(ctx context.Context, model string) (*Client, error) {
 	}, nil
 }
 
-func (c *Client) Generate(ctx context.Context, prompt string) (string, error) {
+func (c *Client) GenerateContent(ctx context.Context, prompt string, config *ai.GenerateContentConfig) (string, error) {
+	var genaiConfig *genai.GenerateContentConfig
+	if config != nil {
+		genaiConfig = &genai.GenerateContentConfig{
+			Temperature:        config.Temperature,
+			ResponseMIMEType:   config.ResponseMIMEType,
+			ResponseJsonSchema: config.ResponseJsonSchema,
+		}
+	}
+
 	result, err := c.client.Models.GenerateContent(
 		ctx,
 		c.model,
 		genai.Text(prompt),
-		nil,
+		genaiConfig,
 	)
 	if err != nil {
 		return "", fmt.Errorf("failed to generate content: %w", err)

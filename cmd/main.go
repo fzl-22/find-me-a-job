@@ -4,6 +4,7 @@ import (
 	"context"
 	"find-me-a-job/internal/ai"
 	"find-me-a-job/internal/ai/gemini"
+	"find-me-a-job/internal/analyzer"
 	"find-me-a-job/internal/config"
 	"find-me-a-job/internal/exporter"
 	"find-me-a-job/internal/linkedin"
@@ -58,13 +59,15 @@ func run() error {
 		return fmt.Errorf("ai init failed: %w", err)
 	}
 
+	analyzerClient := analyzer.NewClient(&aiClient)
+
 	// test ai functionality
-	prompt := fmt.Sprintf("What do you think about this resume? %s", cfg.User.ResumeContent)
-	content, err := aiClient.Generate(ctx, prompt)
-	if err != nil {
-		return fmt.Errorf("ai test failed: %w", err)
-	}
-	slog.Info("AI Test Response", "content", content)
+	// prompt := fmt.Sprintf("What do you think about this resume? %s", cfg.User.ResumeContent)
+	// content, err := aiClient.GenerateContent(ctx, prompt, nil)
+	// if err != nil {
+	// 	return fmt.Errorf("ai test failed: %w", err)
+	// }
+	// slog.Info("AI Test Response", "content", content)
 
 	linkedinClient := linkedin.New(cfg.RapidLinkedin, timeout)
 
@@ -77,6 +80,16 @@ func run() error {
 	}
 
 	slog.Info("Jobs fetched successfully", "count", len(jobs))
+
+	matchResults := make(map[string]analyzer.JobMatchResult)
+	for _, job := range jobs {
+		result, err := analyzerClient.AnalyzeJobMatch(ctx, cfg.User.ResumeContent, job.DescriptionText)
+		if err != nil {
+			slog.Warn("Failed to analyze job match", "job_id", job.ID, "error", err)
+			continue
+		}
+		matchResults[job.ID] = *result
+	}
 
 	timestamp := time.Now().Format("20060102_150405")
 	filename := fmt.Sprintf("jobs_%s.csv", timestamp)
