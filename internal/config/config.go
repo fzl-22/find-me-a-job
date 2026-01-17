@@ -1,6 +1,7 @@
 package config
 
 import (
+	"find-me-a-job/internal/ai"
 	"find-me-a-job/internal/linkedin"
 	"find-me-a-job/internal/mailer"
 	"log"
@@ -13,6 +14,7 @@ type Config struct {
 	App           AppConfig                    `mapstructure:"app"`
 	RapidLinkedin linkedin.RapidLinkedinConfig `mapstructure:"rapid_linkedin"`
 	Mailer        mailer.Config                `mapstructure:"mailer"`
+	AI            ai.Config                    `mapstructure:"ai"`
 }
 
 type AppConfig struct {
@@ -61,6 +63,12 @@ func New() (*Config, error) {
 		return nil, err
 	}
 	if err := viper.BindEnv("mailer.from", "MAILER_FROM"); err != nil {
+		return nil, err
+	}
+	if err := viper.BindEnv("ai.provider", "AI_PROVIDER"); err != nil {
+		return nil, err
+	}
+	if err := viper.BindEnv("ai.model", "AI_MODEL"); err != nil {
 		return nil, err
 	}
 

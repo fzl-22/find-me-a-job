@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"find-me-a-job/internal/ai"
+	"find-me-a-job/internal/ai/gemini"
 	"find-me-a-job/internal/config"
 	"find-me-a-job/internal/exporter"
 	"find-me-a-job/internal/linkedin"
@@ -44,6 +46,24 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("mailer init failed: %w", err)
 	}
+
+	var aiClient ai.Client
+
+	if cfg.AI.Provider == "gemini" {
+		aiClient, err = gemini.NewGemini(ctx, cfg.AI.Model)
+	} else {
+		return fmt.Errorf("ai provider is not supported: %s", cfg.AI.Provider)
+	}
+	if err != nil {
+		return fmt.Errorf("ai init failed: %w", err)
+	}
+
+	// test ai functionality
+	content, err := aiClient.Generate(ctx, "Explain how AI works in a few words.")
+	if err != nil {
+		return fmt.Errorf("ai test failed: %w", err)
+	}
+	slog.Info("AI Test Response", "content", content)
 
 	linkedinClient := linkedin.New(cfg.RapidLinkedin, timeout)
 
