@@ -55,6 +55,8 @@ jobs:
             -e MAILER_PASSWORD=${{ secrets.MAILER_PASSWORD }} \
             -e MAILER_FROM=${{ vars.MAILER_FROM }} \
             -e GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }} \
+            -e AI_PROVIDER=${{ vars.AI_PROVIDER }} \
+            -e AI_MODEL=${{ vars.AI_MODEL }}
             ${{ env.DOCKER_IMAGE_NAME }} \
             --advanced-title-filter="${{ vars.PARAM_ADVANCED_TITLE_FILTER }}" \
             --location-filter="${{ vars.PARAM_LOCATION_FILTER }}" \
