@@ -6,6 +6,7 @@ import (
 	"find-me-a-job/internal/ai/gemini"
 	"find-me-a-job/internal/analyzer"
 	"find-me-a-job/internal/config"
+	"find-me-a-job/internal/core"
 	"find-me-a-job/internal/exporter"
 	"find-me-a-job/internal/linkedin"
 	"find-me-a-job/internal/mailer"
@@ -81,22 +82,25 @@ func run() error {
 
 	slog.Info("Jobs fetched successfully", "count", len(jobs))
 
-	matchResults := make(map[string]analyzer.JobMatchResult)
+	var analyzedJobs []core.AnalyzedJob
 	for _, job := range jobs {
 		result, err := analyzerClient.AnalyzeJobMatch(ctx, cfg.User.ResumeContent, job.DescriptionText)
 		if err != nil {
 			slog.Warn("Failed to analyze job match", "job_id", job.ID, "error", err)
 			continue
 		}
-		matchResults[job.ID] = *result
+		analyzedJobs = append(analyzedJobs, core.AnalyzedJob{
+			JobPosting: job,
+			Analysis:   *result,
+		})
 		slog.Info("Job analysis completed", "job_id", job.ID, "match_score", result.MatchScore, "match_reason", result.MatchReason)
 	}
 
 	timestamp := time.Now().Format("20060102_150405")
 	filename := fmt.Sprintf("jobs_%s.csv", timestamp)
-	headers := []string{"ID", "Date Posted", "Title", "Company", "Industry", "Salary", "Remote", "Location", "Seniority", "Employment Type", "Description", "URL", "External Apply URL"}
+	headers := []string{"Match Score", "Match Reason", "ID", "Date Posted", "Title", "Company", "Industry", "Salary", "Remote", "Location", "Seniority", "Employment Type", "Description", "URL", "External Apply URL"}
 
-	if err := exporter.ToCSV(filename, headers, jobs, mapJobToRow); err != nil {
+	if err := exporter.ToCSV(filename, headers, analyzedJobs, mapAnalyzedJobToRow); err != nil {
 		sendErrorEmail(ctx, *mailerClient, cfg, err)
 		return fmt.Errorf("csv export failed: %w", err)
 	}
@@ -208,4 +212,13 @@ func mapJobToRow(job linkedin.JobPosting) []string {
 		sanitize(job.URL),
 		sanitize(job.ExternalApplyURL),
 	}
+}
+
+func mapAnalyzedJobToRow(job core.AnalyzedJob) []string {
+	baseRow := mapJobToRow(job.JobPosting)
+
+	matchScore := fmt.Sprintf("%d", job.Analysis.MatchScore)
+	matchReason := job.Analysis.MatchReason
+
+	return append([]string{matchScore, matchReason}, baseRow...)
 }
