@@ -89,6 +89,7 @@ func run() error {
 			continue
 		}
 		matchResults[job.ID] = *result
+		slog.Info("Job analysis completed", "job_id", job.ID, "match_score", result.MatchScore, "match_reason", result.MatchReason)
 	}
 
 	timestamp := time.Now().Format("20060102_150405")
