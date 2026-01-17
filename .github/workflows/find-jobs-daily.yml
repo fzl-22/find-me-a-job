@@ -17,7 +17,7 @@ jobs:
         run: |
           BRANCH="${{ github.ref_name }}"
 
-          of [[ "$BRANCH" == "master" ]]; then
+          if [[ "$BRANCH" == "master" ]]; then
             echo "Branch is 'master'. Using API."
             echo "MOCK_PATH=" >> $GITHUB_OUTPUT
           elif [[ "$BRANCH" == "staging" ]]; then
