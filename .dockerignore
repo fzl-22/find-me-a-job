@@ -37,3 +37,6 @@ bin/
 
 # GitHub Actions
 .github/
+
+# Result examples
+result-examples/
