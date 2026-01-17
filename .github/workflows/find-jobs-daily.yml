@@ -44,6 +44,7 @@ jobs:
           docker run --rm \
             -e APP_NAME=${{ github.event.repository.name }} \
             -e APP_RECIPIENT_EMAILS=${{ vars.APP_RECIPIENT_EMAILS }} \
+            -e USER_RESUME_CONTENT=${{ vars.USER_RESUME_CONTENT }} \
             -e RAPID_LINKEDIN_API_BASE_URL=${{ vars.RAPID_LINKEDIN_API_BASE_URL }} \
             -e RAPID_LINKEDIN_API_HOST=${{ vars.RAPID_LINKEDIN_API_HOST }} \
             -e RAPID_LINKEDIN_API_KEY=${{ secrets.RAPID_LINKEDIN_API_KEY }} \

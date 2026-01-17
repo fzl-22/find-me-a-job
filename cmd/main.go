@@ -59,7 +59,8 @@ func run() error {
 	}
 
 	// test ai functionality
-	content, err := aiClient.Generate(ctx, "Explain how AI works in a few words.")
+	prompt := fmt.Sprintf("What do you think about this resume? %s", cfg.User.ResumeContent)
+	content, err := aiClient.Generate(ctx, prompt)
 	if err != nil {
 		return fmt.Errorf("ai test failed: %w", err)
 	}
