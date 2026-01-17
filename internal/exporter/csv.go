@@ -6,7 +6,7 @@ import (
 	"os"
 )
 
-func ToCSV[T any](filename string, data []T, headers []string, mapper func(T) []string) error {
+func ToCSV[T any](filename string, headers []string, data []T, mapper func(T) []string) error {
 	file, err := os.Create(filename)
 	if err != nil {
 		return fmt.Errorf("failed to create csv file: %w", err)

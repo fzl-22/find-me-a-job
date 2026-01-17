@@ -96,7 +96,7 @@ func run() error {
 	filename := fmt.Sprintf("jobs_%s.csv", timestamp)
 	headers := []string{"ID", "Date Posted", "Title", "Company", "Industry", "Salary", "Remote", "Location", "Seniority", "Employment Type", "Description", "URL", "External Apply URL"}
 
-	if err := exporter.ToCSV(filename, jobs, headers, mapJobToRow); err != nil {
+	if err := exporter.ToCSV(filename, headers, jobs, mapJobToRow); err != nil {
 		sendErrorEmail(ctx, *mailerClient, cfg, err)
 		return fmt.Errorf("csv export failed: %w", err)
 	}
