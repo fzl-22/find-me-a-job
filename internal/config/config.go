@@ -45,6 +45,9 @@ func New() (*Config, error) {
 	if err := viper.BindEnv("rapid_linkedin.api_key", "RAPID_LINKEDIN_API_KEY"); err != nil {
 		return nil, err
 	}
+	if err := viper.BindEnv("rapid_linkedin.mock_file_path", "RAPID_LINKEDIN_MOCK_FILE_PATH"); err != nil {
+		return nil, err
+	}
 	if err := viper.BindEnv("mailer.host", "MAILER_HOST"); err != nil {
 		return nil, err
 	}

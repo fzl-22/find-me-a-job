@@ -6,14 +6,16 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"strconv"
 	"time"
 )
 
 type RapidLinkedinConfig struct {
-	ApiBaseURL string `mapstructure:"api_base_url"`
-	ApiHost    string `mapstructure:"api_host"`
-	ApiKey     string `mapstructure:"api_key"`
+	ApiBaseURL   string `mapstructure:"api_base_url"`
+	ApiHost      string `mapstructure:"api_host"`
+	ApiKey       string `mapstructure:"api_key"`
+	MockFilePath string `mapstructure:"mock_file_path"`
 }
 
 type SearchOptions struct {
@@ -50,6 +52,10 @@ func New(config RapidLinkedinConfig, timeout time.Duration) *Client {
 }
 
 func (c *Client) FindJobs(opts SearchOptions) ([]JobPosting, error) {
+	if c.config.MockFilePath != "" {
+		return c.mockFindJobs(opts)
+	}
+
 	url, err := c.buildURL(opts)
 	if err != nil {
 		return nil, fmt.Errorf("failed to build url: %w", err)
@@ -83,6 +89,25 @@ func (c *Client) FindJobs(opts SearchOptions) ([]JobPosting, error) {
 	if err := json.NewDecoder(res.Body).Decode(&jobs); err != nil {
 		return nil, fmt.Errorf("failed to decode json: %w", err)
 	}
+
+	return jobs, nil
+}
+
+func (c *Client) mockFindJobs(opts SearchOptions) ([]JobPosting, error) {
+	fmt.Printf("MOCK MODE: Loading jobs from %s with %v options\n", c.config.MockFilePath, opts)
+
+	file, err := os.Open(c.config.MockFilePath)
+	if err != nil {
+		return nil, fmt.Errorf("failed to open mock file: %w", err)
+	}
+	defer file.Close()
+
+	var jobs []JobPosting
+	if err := json.NewDecoder(file).Decode(&jobs); err != nil {
+		return nil, fmt.Errorf("failed to decode mock json: %w", err)
+	}
+
+	time.Sleep(500 * time.Millisecond)
 
 	return jobs, nil
 }

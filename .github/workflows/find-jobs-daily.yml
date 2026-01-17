@@ -7,10 +7,34 @@ on:
   workflow_dispatch:
 
 jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      MOCK_PATH: ${{ steps.mode.outputs.MOCK_PATH }}
+    steps:
+      - name: Configure environment mode
+        id: mode
+        run: |
+          BRANCH="${{ github.ref_name }}"
+
+          of [[ "$BRANCH" == "master" ]]; then
+            echo "Branch is 'master'. Using API."
+            echo "MOCK_PATH=" >> $GITHUB_OUTPUT
+          elif [[ "$BRANCH" == "staging" ]]; then
+            echo "Branch is 'staging'. Using MOCK DATA."
+            echo "MOCK_PATH=mock" >> $GITHUB_OUTPUT
+          else
+            echo "Error: Workflow is not allowed on branch '$BRANCH'."
+            echo "Only 'master' and 'staging' are permitted."
+            exit 1
+          fi
+
   find-jobs:
     runs-on: ubuntu-latest
+    needs: setup
     env:
-      DOCKER_IMAGE_NAME: ${{ vars.DOCKERHUB_USERNAME }}/${{ github.event.repository.name }}:latest
+      DOCKER_IMAGE_NAME: ${{ vars.DOCKERHUB_USERNAME }}/${{ github.event.repository.name }}-${{ github.ref_name }}:latest
+      MOCK_PATH: ${{ needs.setup.outputs.MOCK_PATH }}
     steps:
       - name: Pull Docker image
         run: docker pull ${{ env.DOCKER_IMAGE_NAME }}
@@ -23,6 +47,7 @@ jobs:
             -e RAPID_LINKEDIN_API_BASE_URL=${{ vars.RAPID_LINKEDIN_API_BASE_URL }} \
             -e RAPID_LINKEDIN_API_HOST=${{ vars.RAPID_LINKEDIN_API_HOST }} \
             -e RAPID_LINKEDIN_API_KEY=${{ secrets.RAPID_LINKEDIN_API_KEY }} \
+            -e RAPID_LINKEDIN_MOCK_FILE_PATH=${{ env.MOCK_PATH }}/job_posting_response.json \
             -e TZ=${{ vars.TZ }} \
             -e MAILER_HOST=${{ vars.MAILER_HOST }} \
             -e MAILER_PORT=${{ vars.MAILER_PORT }} \

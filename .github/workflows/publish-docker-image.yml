@@ -2,7 +2,9 @@ name: Publish Docker Image
 
 on:
   push:
-    branches: master
+    branches:
+      - master
+      - staging
 
   workflow_dispatch:
 
@@ -34,5 +36,5 @@ jobs:
           push: true
           target: final 
           tags: |
-            ${{ vars.DOCKERHUB_USERNAME }}/${{ github.event.repository.name }}:latest
-            ${{ vars.DOCKERHUB_USERNAME }}/${{ github.event.repository.name }}:${{ github.sha }}
+            ${{ vars.DOCKERHUB_USERNAME }}/${{ github.event.repository.name }}-${{ github.ref_name }}:latest
+            ${{ vars.DOCKERHUB_USERNAME }}/${{ github.event.repository.name }}-${{ github.ref_name }}:${{ github.sha }}

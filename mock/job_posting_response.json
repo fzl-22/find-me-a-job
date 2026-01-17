@@ -1,0 +1,142 @@
+[
+  {
+    "id": "1946823357",
+    "date_posted": "2026-01-16T01:30:29",
+    "date_created": "2026-01-16T01:33:18.450254",
+    "title": "People Analytics Data Engineer",
+    "organization": "Anthropic",
+    "organization_url": "https://www.linkedin.com/company/anthropicresearch",
+    "date_validthrough": "2026-02-15T01:30:29",
+    "locations_raw": [
+      {
+        "@type": "Place",
+        "address": {
+          "@type": "PostalAddress",
+          "addressCountry": "US",
+          "addressLocality": "San Francisco",
+          "addressRegion": "CA",
+          "streetAddress": null
+        },
+        "latitude": 37.78008,
+        "longitude": -122.42016
+      }
+    ],
+    "location_type": null,
+    "location_requirements_raw": null,
+    "salary_raw": {
+      "@type": "MonetaryAmount",
+      "currency": "USD",
+      "value": {
+        "@type": "QuantitativeValue",
+        "minValue": 175000,
+        "maxValue": 245000,
+        "unitText": "YEAR"
+      }
+    },
+    "employment_type": ["FULL_TIME"],
+    "url": "https://www.linkedin.com/jobs/view/people-analytics-data-engineer-at-anthropic-4360070175",
+    "source_type": "jobboard",
+    "source": "linkedin",
+    "source_domain": "linkedin.com",
+    "organization_logo": "https://media.licdn.com/dms/image/v2/D4E0BAQFMhKgeR7EYAg/company-logo_200_200/company-logo_200_200/0/1719256413073/anthropicresearch_logo?e=2147483647&v=beta&t=cmrBQ-Norz8fecFdOgU9UhbYOUI0faNbFew_EmrcekM",
+    "cities_derived": ["San Francisco"],
+    "counties_derived": null,
+    "regions_derived": ["California"],
+    "countries_derived": ["United States"],
+    "locations_derived": ["San Francisco, California, United States"],
+    "timezones_derived": ["America/Los_Angeles"],
+    "lats_derived": [37.7792588],
+    "lngs_derived": [-122.4193286],
+    "remote_derived": false,
+    "linkedin_org_employees": 3621,
+    "linkedin_org_url": "https://www.anthropic.com/",
+    "linkedin_org_size": "501-1,000 employees",
+    "linkedin_org_slogan": "Anthropic is an AI safety and research company working to build reliable, interpretable, and steerable AI systems.",
+    "linkedin_org_industry": "Research Services",
+    "linkedin_org_followers": null,
+    "linkedin_org_headquarters": "",
+    "linkedin_org_type": "Privately Held",
+    "linkedin_org_foundeddate": "",
+    "linkedin_org_specialties": [""],
+    "linkedin_org_locations": [],
+    "linkedin_org_description": "We're an AI research company that builds reliable, interpretable, and steerable AI systems. Our first product is Claude, an AI assistant for tasks at any scale.\n\nOur research interests span multiple areas including natural language, human feedback, scaling laws, reinforcement learning, code generation, and interpretability. ",
+    "linkedin_org_recruitment_agency_derived": false,
+    "seniority": "Mid-Senior level",
+    "directapply": false,
+    "linkedin_org_slug": "anthropicresearch",
+    "no_jb_schema": null,
+    "external_apply_url": "https://job-boards.greenhouse.io/anthropic/jobs/4956333008?gh_src=LinkedIn",
+    "ats_duplicate": true,
+    "description_text": "About Anthropic\n\nAnthropic’s mission is to create reliable, interpretable, and steerable AI systems. We want AI to be safe and beneficial for our users and for society as a whole. Our team is a quickly growing group of committed researchers, engineers, policy experts, and business leaders working together to build beneficial AI systems.\n\nWe are seeking a People Analytics Data Engineer to join our People Data Solutions team, focusing on building and maintaining the data infrastructure that powers our people analytics capabilities. You'll be the technical foundation for our people analytics team, designing scalable data architectures and implementing robust data models that enable evidence-based decision-making across Anthropic.\n\nThis role sits at the intersection of data engineering and people analytics - you'll build the technical foundation for insights about engagement, performance, and workforce planning while working with a team that's actively experimenting with AI to transform how we understand and support our workforce. You'll report to the Head of People Data Solutions.\n\nResponsibilities\n\nData Infrastructure & Modeling\n\nRefactor and optimize our existing BigQuery tables to create a scalable data foundation that supports traditional BI tools (like Looker) and enables AI-driven insights across the company\nDesign scalable data architectures and build dimensional models that transform raw HR data into trusted, reusable datasets for self-serve analytics while maintaining performance\nImplement data governance including documentation, lineage tracking, quality monitoring, and proactive alerting systems\nEnsure appropriate data access controls including row and column-level security for sensitive employee data\n\nPipeline Development & Integration\n\nBuild and maintain ETL/ELT pipelines using dbt and Google BigQuery to integrate data from our HRIS (Rippling/Workday), ATS (Greenhouse), survey platforms (Qualtrics), and collaboration tools\nCreate reliable data flows that handle both real-time needs and batch processing requirements\nDesign fault-tolerant data pipelines with proper error handling and monitoring to ensure data freshness\nAutomate data quality checks and validation across all pipelines\n\nAnalytics Engineering & Modeling\n\nDevelop semantic layers and comprehensive documentation that make complex HR data accessible to non-technical users\nBuild data products that standardize key metrics like attrition rates, engagement scores, and employee mobility\nCreate specialized data structures for organizational network analysis (ONA) including team dynamics and reporting relationships\nPartner with people analytics data scientists, recruiting teams, and various other stakeholders to build scalable data models that serve needs across the company\n\nYou May Be a Good Fit If You\n\nHave 5+ years in data engineering\nAre an expert in BigQuery including optimization and partitioning\nHave built dimensional models and understand slowly changing dimensions\nAre proficient in SQL, Python, and modern tools like DBT and Fivetran\nHave implemented data security and privacy controls in cloud warehouses\nCan translate HR concepts into scalable data models\nUnderstand organizational network analysis and graph data concepts\nCommunicate effectively with both technical and business stakeholders\n\nStrong Candidates May Also Have\n\nExperience with HRIS data models and integrations (i.e. Rippling, Workday, Lattice, Qualtrics)\nFamiliarity with ATS platforms (Greenhouse, Lever) and their data structures\nExperience building data pipelines for survey data and text analytics\nKnowledge of graph databases or network analysis libraries\nBackground in privacy-enhancing technologies or sensitive data handling\nPrevious experience in high-growth technology companies or AI/ML organizations\nFamiliarity with workforce planning and predictive analytics use cases\n\nApplication Deadline: 6pm PT on October 26, 2025. We encourage all interested and qualified applicants to submit their materials before this date to ensure full consideration.\n\nThe annual compensation range for this role is below. For sales roles, the range provided is the role’s On Target Earnings (\"OTE\") range, meaning that the range includes both the sales commissions/sales bonuses target and annual base salary for the role. Our total compensation package for full-time employees includes equity and benefits.\n\nAnnual Salary\n\n$175,000—$245,000 USD\n\nLogistics\n\nEducation requirements: We require at least a Bachelor's degree in a related field or equivalent experience.\n\nLocation-based hybrid policy: Currently, we expect all staff to be in one of our offices at least 25% of the time. However, some roles may require more time in our offices.\n\nVisa sponsorship: We do sponsor visas! However, we aren't able to successfully sponsor visas for every role and every candidate. But if we make you an offer, we will make every reasonable effort to get you a visa, and we retain an immigration lawyer to help with this.\n\nWe encourage you to apply even if you do not believe you meet every single qualification. Not all strong candidates will meet every single qualification as listed. Research shows that people who identify as being from underrepresented groups are more prone to experiencing imposter syndrome and doubting the strength of their candidacy, so we urge you not to exclude yourself prematurely and to submit an application if you're interested in this work. We think AI systems like the ones we're building have enormous social and ethical implications. We think this makes representation even more important, and we strive to include a range of diverse perspectives on our team.\n\nYour safety matters to us. To protect yourself from potential scams, remember that Anthropic recruiters only contact you from @anthropic.com email addresses. Be cautious of emails from other domains. Legitimate Anthropic recruiters will never ask for money, fees, or banking information before your first day. If you're ever unsure about a communication, don't click any links—visit anthropic.com/careers directly for confirmed position openings.\n\nHow We're Different\n\nWe believe that the highest-impact AI research will be big science. At Anthropic we work as a single cohesive team on just a few large-scale research efforts. And we value impact — advancing our long-term goals of steerable, trustworthy AI — rather than work on smaller and more specific puzzles. We view AI research as an empirical science, which has as much in common with physics and biology as with traditional efforts in computer science. We're an extremely collaborative group, and we host frequent research discussions to ensure that we are pursuing the highest-impact work at any given time. As such, we greatly value communication skills.\n\nThe easiest way to understand our research directions is to read our recent research. This research continues many of the directions our team worked on prior to Anthropic, including: GPT-3, Circuit-Based Interpretability, Multimodal Neurons, Scaling Laws, AI & Compute, Concrete Problems in AI Safety, and Learning from Human Preferences.\n\nCome work with us!\n\nAnthropic is a public benefit corporation headquartered in San Francisco. We offer competitive compensation and benefits, optional equity donation matching, generous vacation and parental leave, flexible working hours, and a lovely office space in which to collaborate with colleagues. Guidance on Candidates' AI Usage: Learn about our policy for using AI in our application process"
+  },
+  {
+    "id": "1946823386",
+    "date_posted": "2026-01-16T01:30:29",
+    "date_created": "2026-01-16T01:33:19.006954",
+    "title": "People Analytics Data Engineer",
+    "organization": "Anthropic",
+    "organization_url": "https://www.linkedin.com/company/anthropicresearch",
+    "date_validthrough": "2026-02-15T01:30:29",
+    "locations_raw": [
+      {
+        "@type": "Place",
+        "address": {
+          "@type": "PostalAddress",
+          "addressCountry": "US",
+          "addressLocality": "Seattle",
+          "addressRegion": "WA",
+          "streetAddress": null
+        },
+        "latitude": 47.60323,
+        "longitude": -122.33028
+      }
+    ],
+    "location_type": null,
+    "location_requirements_raw": null,
+    "salary_raw": {
+      "@type": "MonetaryAmount",
+      "currency": "USD",
+      "value": {
+        "@type": "QuantitativeValue",
+        "minValue": 175000,
+        "maxValue": 245000,
+        "unitText": "YEAR"
+      }
+    },
+    "employment_type": ["FULL_TIME"],
+    "url": "https://www.linkedin.com/jobs/view/people-analytics-data-engineer-at-anthropic-4359166108",
+    "source_type": "jobboard",
+    "source": "linkedin",
+    "source_domain": "linkedin.com",
+    "organization_logo": "https://media.licdn.com/dms/image/v2/D4E0BAQFMhKgeR7EYAg/company-logo_200_200/company-logo_200_200/0/1719256413073/anthropicresearch_logo?e=2147483647&v=beta&t=cmrBQ-Norz8fecFdOgU9UhbYOUI0faNbFew_EmrcekM",
+    "cities_derived": ["Seattle"],
+    "counties_derived": ["King County"],
+    "regions_derived": ["Washington"],
+    "countries_derived": ["United States"],
+    "locations_derived": ["Seattle, Washington, United States"],
+    "timezones_derived": ["America/Los_Angeles"],
+    "lats_derived": [47.6038321],
+    "lngs_derived": [-122.330062],
+    "remote_derived": false,
+    "linkedin_org_employees": 3621,
+    "linkedin_org_url": "https://www.anthropic.com/",
+    "linkedin_org_size": "501-1,000 employees",
+    "linkedin_org_slogan": "Anthropic is an AI safety and research company working to build reliable, interpretable, and steerable AI systems.",
+    "linkedin_org_industry": "Research Services",
+    "linkedin_org_followers": null,
+    "linkedin_org_headquarters": "",
+    "linkedin_org_type": "Privately Held",
+    "linkedin_org_foundeddate": "",
+    "linkedin_org_specialties": [""],
+    "linkedin_org_locations": [],
+    "linkedin_org_description": "We're an AI research company that builds reliable, interpretable, and steerable AI systems. Our first product is Claude, an AI assistant for tasks at any scale.\n\nOur research interests span multiple areas including natural language, human feedback, scaling laws, reinforcement learning, code generation, and interpretability. ",
+    "linkedin_org_recruitment_agency_derived": false,
+    "seniority": "Mid-Senior level",
+    "directapply": false,
+    "linkedin_org_slug": "anthropicresearch",
+    "no_jb_schema": null,
+    "external_apply_url": "https://job-boards.greenhouse.io/anthropic/jobs/4956333008?gh_src=LinkedIn",
+    "ats_duplicate": true,
+    "description_text": "About Anthropic\n\nAnthropic’s mission is to create reliable, interpretable, and steerable AI systems. We want AI to be safe and beneficial for our users and for society as a whole. Our team is a quickly growing group of committed researchers, engineers, policy experts, and business leaders working together to build beneficial AI systems.\n\nWe are seeking a People Analytics Data Engineer to join our People Data Solutions team, focusing on building and maintaining the data infrastructure that powers our people analytics capabilities. You'll be the technical foundation for our people analytics team, designing scalable data architectures and implementing robust data models that enable evidence-based decision-making across Anthropic.\n\nThis role sits at the intersection of data engineering and people analytics - you'll build the technical foundation for insights about engagement, performance, and workforce planning while working with a team that's actively experimenting with AI to transform how we understand and support our workforce. You'll report to the Head of People Data Solutions.\n\nResponsibilities\n\nData Infrastructure & Modeling\n\nRefactor and optimize our existing BigQuery tables to create a scalable data foundation that supports traditional BI tools (like Looker) and enables AI-driven insights across the company\nDesign scalable data architectures and build dimensional models that transform raw HR data into trusted, reusable datasets for self-serve analytics while maintaining performance\nImplement data governance including documentation, lineage tracking, quality monitoring, and proactive alerting systems\nEnsure appropriate data access controls including row and column-level security for sensitive employee data\n\nPipeline Development & Integration\n\nBuild and maintain ETL/ELT pipelines using dbt and Google BigQuery to integrate data from our HRIS (Rippling/Workday), ATS (Greenhouse), survey platforms (Qualtrics), and collaboration tools\nCreate reliable data flows that handle both real-time needs and batch processing requirements\nDesign fault-tolerant data pipelines with proper error handling and monitoring to ensure data freshness\nAutomate data quality checks and validation across all pipelines\n\nAnalytics Engineering & Modeling\n\nDevelop semantic layers and comprehensive documentation that make complex HR data accessible to non-technical users\nBuild data products that standardize key metrics like attrition rates, engagement scores, and employee mobility\nCreate specialized data structures for organizational network analysis (ONA) including team dynamics and reporting relationships\nPartner with people analytics data scientists, recruiting teams, and various other stakeholders to build scalable data models that serve needs across the company\n\nYou May Be a Good Fit If You\n\nHave 5+ years in data engineering\nAre an expert in BigQuery including optimization and partitioning\nHave built dimensional models and understand slowly changing dimensions\nAre proficient in SQL, Python, and modern tools like DBT and Fivetran\nHave implemented data security and privacy controls in cloud warehouses\nCan translate HR concepts into scalable data models\nUnderstand organizational network analysis and graph data concepts\nCommunicate effectively with both technical and business stakeholders\n\nStrong Candidates May Also Have\n\nExperience with HRIS data models and integrations (i.e. Rippling, Workday, Lattice, Qualtrics)\nFamiliarity with ATS platforms (Greenhouse, Lever) and their data structures\nExperience building data pipelines for survey data and text analytics\nKnowledge of graph databases or network analysis libraries\nBackground in privacy-enhancing technologies or sensitive data handling\nPrevious experience in high-growth technology companies or AI/ML organizations\nFamiliarity with workforce planning and predictive analytics use cases\n\nApplication Deadline: 6pm PT on October 26, 2025. We encourage all interested and qualified applicants to submit their materials before this date to ensure full consideration.\n\nThe annual compensation range for this role is below. For sales roles, the range provided is the role’s On Target Earnings (\"OTE\") range, meaning that the range includes both the sales commissions/sales bonuses target and annual base salary for the role. Our total compensation package for full-time employees includes equity and benefits.\n\nAnnual Salary\n\n$175,000—$245,000 USD\n\nLogistics\n\nEducation requirements: We require at least a Bachelor's degree in a related field or equivalent experience.\n\nLocation-based hybrid policy: Currently, we expect all staff to be in one of our offices at least 25% of the time. However, some roles may require more time in our offices.\n\nVisa sponsorship: We do sponsor visas! However, we aren't able to successfully sponsor visas for every role and every candidate. But if we make you an offer, we will make every reasonable effort to get you a visa, and we retain an immigration lawyer to help with this.\n\nWe encourage you to apply even if you do not believe you meet every single qualification. Not all strong candidates will meet every single qualification as listed. Research shows that people who identify as being from underrepresented groups are more prone to experiencing imposter syndrome and doubting the strength of their candidacy, so we urge you not to exclude yourself prematurely and to submit an application if you're interested in this work. We think AI systems like the ones we're building have enormous social and ethical implications. We think this makes representation even more important, and we strive to include a range of diverse perspectives on our team.\n\nYour safety matters to us. To protect yourself from potential scams, remember that Anthropic recruiters only contact you from @anthropic.com email addresses. Be cautious of emails from other domains. Legitimate Anthropic recruiters will never ask for money, fees, or banking information before your first day. If you're ever unsure about a communication, don't click any links—visit anthropic.com/careers directly for confirmed position openings.\n\nHow We're Different\n\nWe believe that the highest-impact AI research will be big science. At Anthropic we work as a single cohesive team on just a few large-scale research efforts. And we value impact — advancing our long-term goals of steerable, trustworthy AI — rather than work on smaller and more specific puzzles. We view AI research as an empirical science, which has as much in common with physics and biology as with traditional efforts in computer science. We're an extremely collaborative group, and we host frequent research discussions to ensure that we are pursuing the highest-impact work at any given time. As such, we greatly value communication skills.\n\nThe easiest way to understand our research directions is to read our recent research. This research continues many of the directions our team worked on prior to Anthropic, including: GPT-3, Circuit-Based Interpretability, Multimodal Neurons, Scaling Laws, AI & Compute, Concrete Problems in AI Safety, and Learning from Human Preferences.\n\nCome work with us!\n\nAnthropic is a public benefit corporation headquartered in San Francisco. We offer competitive compensation and benefits, optional equity donation matching, generous vacation and parental leave, flexible working hours, and a lovely office space in which to collaborate with colleagues. Guidance on Candidates' AI Usage: Learn about our policy for using AI in our application process"
+  }
+]

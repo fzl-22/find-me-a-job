@@ -31,6 +31,7 @@ COPY --from=builder /etc/passwd /etc/passwd
 COPY --from=builder /etc/group /etc/group
 
 COPY --from=builder --chown=10001:10001 /app-data /app-data
+COPY --from=builder /src/mock /app-data/mock
 COPY --from=builder /src/bin/find-me-a-job /bin/find-me-a-job
 
 USER appuser:appuser
