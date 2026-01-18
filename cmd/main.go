@@ -156,13 +156,6 @@ func sendErrorEmail(ctx context.Context, client mailer.Client, cfg *config.Confi
 }
 
 func mapJobToRow(job linkedin.JobPosting) []string {
-	sanitize := func(s string) string {
-		if len(s) > 0 && (s[0] == '=' || s[0] == '+' || s[0] == '-' || s[0] == '@') {
-			return "'" + s
-		}
-		return s
-	}
-
 	location := strings.Join(job.LocationsDerived, "; ")
 	if location == "" {
 		location = "Unknown"
@@ -179,19 +172,19 @@ func mapJobToRow(job linkedin.JobPosting) []string {
 	}
 
 	return []string{
-		sanitize(job.ID),
-		sanitize(job.DatePosted),
-		sanitize(job.Title),
-		sanitize(job.Organization),
-		sanitize(job.LinkedinOrgIndustry),
-		sanitize(job.GetSalaryRange()),
-		sanitize(remoteDerived),
-		sanitize(location),
-		sanitize(job.Seniority),
-		sanitize(employmentType),
-		sanitize(job.DescriptionText),
-		sanitize(job.URL),
-		sanitize(job.ExternalApplyURL),
+		job.ID,
+		job.DatePosted,
+		job.Title,
+		job.Organization,
+		job.LinkedinOrgIndustry,
+		job.GetSalaryRange(),
+		remoteDerived,
+		location,
+		job.Seniority,
+		employmentType,
+		job.DescriptionText,
+		job.URL,
+		job.ExternalApplyURL,
 	}
 }
 

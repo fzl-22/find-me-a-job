@@ -76,13 +76,17 @@ func (c *Client) FindJobs(opts SearchOptions) ([]JobPosting, error) {
 	defer res.Body.Close()
 
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
+		bodyBytes, err := io.ReadAll(res.Body)
+		if err != nil {
+			return nil, fmt.Errorf("api request failed (status %d): failed to read error body: %w", res.StatusCode, err)
+		}
+
 		var apiErr APIErrorResponse
-		if err := json.NewDecoder(res.Body).Decode(&apiErr); err == nil && apiErr.Message != "" {
+		if jsonErr := json.Unmarshal(bodyBytes, &apiErr); jsonErr == nil && apiErr.Message != "" {
 			return nil, fmt.Errorf("api request failed (status %d): %s", res.StatusCode, apiErr.Message)
 		}
 
-		errBody, _ := io.ReadAll(res.Body)
-		return nil, fmt.Errorf("api request failed (status %d): %s", res.StatusCode, string(errBody))
+		return nil, fmt.Errorf("api request failed (status %d): %s", res.StatusCode, string(bodyBytes))
 	}
 
 	var jobs []JobPosting
