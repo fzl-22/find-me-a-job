@@ -28,7 +28,7 @@ func main() {
 }
 
 func run() error {
-	opts := parseSearchFlags()
+	flags := parseFlags()
 
 	cfg, err := config.New()
 	if err != nil {
@@ -63,9 +63,9 @@ func run() error {
 
 	linkedinClient := linkedin.NewClient(cfg.RapidLinkedin, timeout)
 
-	slog.Info("Starting job search", "limit", opts.Limit)
+	slog.Info("Starting job search", "limit", flags.searchOpts.Limit)
 
-	jobs, err := linkedinClient.FindJobs(opts)
+	jobs, err := linkedinClient.FindJobs(flags.searchOpts)
 	if err != nil {
 		sendErrorEmail(ctx, *mailerClient, cfg, err)
 		return fmt.Errorf("fetch jobs failed: %w", err)
@@ -73,7 +73,7 @@ func run() error {
 
 	slog.Info("Jobs fetched successfully", "count", len(jobs))
 
-	batchAnalysisResult := analyzerClient.BatchAnalyze(ctx, cfg.User.ResumeContent, jobs)
+	batchAnalysisResult := analyzerClient.BatchAnalyze(ctx, cfg.User.ResumeContent, jobs, flags.concurrency)
 
 	slog.Info("Jobs analyzed successfully", "count", len(batchAnalysisResult))
 
@@ -95,24 +95,32 @@ func run() error {
 	return nil
 }
 
-func parseSearchFlags() linkedin.SearchOptions {
-	var opts linkedin.SearchOptions
+type Flags struct {
+	searchOpts  linkedin.SearchOptions
+	concurrency int
+}
 
-	flag.StringVar(&opts.AdvancedTitleFilter, "advanced-title-filter", "", "Advanced Title filter which enables more features like parenthesis, 'AND', and prefix searching.")
-	flag.StringVar(&opts.LocationFilter, "location-filter", "", "Filter on location.")
-	flag.StringVar(&opts.DescriptionFilter, "description-filter", "", "Filter on the job description.")
-	flag.StringVar(&opts.TypeFilter, "type-filter", "CONTRACTOR,FULL_TIME", "Filter on a specific job type. The options are: CONTRACTOR, FULL_TIME, INTERN, OTHER, PART_TIME, TEMPORARY, VOLUNTEER")
-	flag.StringVar(&opts.AIExperienceLevelFilter, "ai-experience-level-filter", "0-2,2-5", "AI-based experience level (years).")
-	flag.StringVar(&opts.AIWorkArrangementFilter, "ai-work-arrangement-filter", "On-site, Hybrid,Remote OK,Remote Solely", "Filter for work arrangement: On-site, Hybrid, Remote OK, Remote Solely")
-	flag.StringVar(&opts.DescriptionType, "description-type", "text", "Return the job's full description.")
-	flag.IntVar(&opts.Limit, "limit", 100, "Limit results (10-100).")
-	flag.IntVar(&opts.Offset, "offset", 0, "Pagination offset.")
+func parseFlags() Flags {
+	var flags Flags
+
+	flag.StringVar(&flags.searchOpts.AdvancedTitleFilter, "advanced-title-filter", "", "Advanced Title filter which enables more features like parenthesis, 'AND', and prefix searching.")
+	flag.StringVar(&flags.searchOpts.LocationFilter, "location-filter", "", "Filter on location.")
+	flag.StringVar(&flags.searchOpts.DescriptionFilter, "description-filter", "", "Filter on the job description.")
+	flag.StringVar(&flags.searchOpts.TypeFilter, "type-filter", "CONTRACTOR,FULL_TIME", "Filter on a specific job type. The options are: CONTRACTOR, FULL_TIME, INTERN, OTHER, PART_TIME, TEMPORARY, VOLUNTEER")
+	flag.StringVar(&flags.searchOpts.AIExperienceLevelFilter, "ai-experience-level-filter", "0-2,2-5", "AI-based experience level (years).")
+	flag.StringVar(&flags.searchOpts.AIWorkArrangementFilter, "ai-work-arrangement-filter", "On-site, Hybrid,Remote OK,Remote Solely", "Filter for work arrangement: On-site, Hybrid, Remote OK, Remote Solely")
+	flag.StringVar(&flags.searchOpts.DescriptionType, "description-type", "text", "Return the job's full description.")
+	flag.IntVar(&flags.searchOpts.Limit, "limit", 100, "Limit results (10-100).")
+	flag.IntVar(&flags.searchOpts.Offset, "offset", 0, "Pagination offset.")
+
+	flag.IntVar(&flags.concurrency, "concurrency", 10, "Max concurrency for AI analysis.")
 
 	flag.Parse()
 
-	fmt.Printf("--- Search Configuration ---\n%+v\n\n", opts)
+	fmt.Printf("--- Search Configuration ---\n%+v\n\n", flags.searchOpts)
+	fmt.Printf("--- Concurrency: %d\n\n", flags.concurrency)
 
-	return opts
+	return flags
 }
 
 func sendSuccessEmail(ctx context.Context, client mailer.Client, recipients []string, filename string, timestamp string, totalJobs int) error {
