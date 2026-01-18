@@ -57,17 +57,29 @@ func (c *Client) Analyze(ctx context.Context, resume string, jobDescription stri
 		},
 	}
 
-	jsonString, err := c.aiClient.GenerateContent(ctx, prompt, &config)
-	if err != nil {
-		return nil, fmt.Errorf("failed to generate content: %w", err)
-	}
+	const maxRetries = 3
+	var lastErr error
 
-	var matchAnalysis JobMatchAnalysis
-	if err := json.Unmarshal([]byte(jsonString), &matchAnalysis); err != nil {
-		return nil, fmt.Errorf("failed to unmarshal JSON response: %w", err)
-	}
+	for attempt := 1; attempt <= 3; attempt++ {
+		jsonString, err := c.aiClient.GenerateContent(ctx, prompt, &config)
+		if err != nil {
+			return nil, fmt.Errorf("failed to generate content: %w", err)
+		}
 
-	return &matchAnalysis, nil
+		var matchAnalysis JobMatchAnalysis
+		if err := json.Unmarshal([]byte(jsonString), &matchAnalysis); err != nil {
+			slog.Warn("Received malformed JSON from AI",
+				"attempt", attempt,
+				"max_retries", maxRetries,
+				"error", err,
+				"raw_response", jsonString,
+			)
+			lastErr = err
+			continue
+		}
+		return &matchAnalysis, nil
+	}
+	return nil, fmt.Errorf("analysis failed after %d attempts: %w", maxRetries, lastErr)
 }
 
 func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []linkedin.JobPosting) []AnalyzedJob {
