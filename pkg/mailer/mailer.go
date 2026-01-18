@@ -40,16 +40,6 @@ func NewClient(config Config) (*Client, error) {
 		mail.WithTLSConfig(&tls.Config{ServerName: config.Host}),
 	)
 	if err != nil {
-		client, err = mail.NewClient(
-			config.Host,
-			mail.WithPort(config.Port),
-			mail.WithSMTPAuth(mail.SMTPAuthPlain),
-			mail.WithUsername(config.Username),
-			mail.WithPassword(config.Password),
-			mail.WithTLSConfig(&tls.Config{ServerName: config.Host}),
-		)
-	}
-	if err != nil {
 		return nil, fmt.Errorf("failed to create mailer client: %w", err)
 	}
 
