@@ -1,5 +1,5 @@
 package job
 
-type JobSearcher interface {
+type Searcher interface {
 	FindJobs(opts SearchOptions) ([]JobPosting, error)
 }

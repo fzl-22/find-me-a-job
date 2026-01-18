@@ -4,11 +4,11 @@ import (
 	"context"
 	"find-me-a-job/internal/analyzer"
 	"find-me-a-job/internal/config"
+	"find-me-a-job/internal/gemini"
+	"find-me-a-job/internal/linkedin"
 	"find-me-a-job/pkg/ai"
-	"find-me-a-job/pkg/ai/gemini"
 	"find-me-a-job/pkg/exporter"
 	"find-me-a-job/pkg/job"
-	"find-me-a-job/pkg/job/linkedin"
 	"find-me-a-job/pkg/mailer"
 	"flag"
 	"fmt"
@@ -72,7 +72,7 @@ func main() {
 }
 
 type Application struct {
-	JobSearcher job.JobSearcher
+	JobSearcher job.Searcher
 	Analyzer    *analyzer.Client
 	Mailer      *mailer.Client
 	Config      *config.Config
