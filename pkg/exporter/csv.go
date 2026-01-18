@@ -6,6 +6,20 @@ import (
 	"os"
 )
 
+func sanitizeCell(cell string) string {
+	if len(cell) > 0 && (cell[0] == '=' || cell[0] == '+' || cell[0] == '-' || cell[0] == '@') {
+		return "'" + cell
+	}
+	return cell
+}
+
+func sanitizeRecord(record []string) []string {
+	for i := range record {
+		record[i] = sanitizeCell(record[i])
+	}
+	return record
+}
+
 func ToCSV[T any](filename string, headers []string, data []T, mapper func(T) []string) error {
 	file, err := os.Create(filename)
 	if err != nil {
@@ -25,7 +39,7 @@ func ToCSV[T any](filename string, headers []string, data []T, mapper func(T) []
 	}
 
 	for _, item := range data {
-		record := mapper(item)
+		record := sanitizeRecord(mapper(item))
 		if err := writer.Write(record); err != nil {
 			return fmt.Errorf("failed to write record: %w", err)
 		}
