@@ -11,7 +11,11 @@ func ToCSV[T any](filename string, headers []string, data []T, mapper func(T) []
 	if err != nil {
 		return fmt.Errorf("failed to create csv file: %w", err)
 	}
-	defer file.Close()
+	defer func() {
+		if closeErr := file.Close(); closeErr != nil && err == nil {
+			err = fmt.Errorf("failed to close file: %w", closeErr)
+		}
+	}()
 
 	writer := csv.NewWriter(file)
 	defer writer.Flush()
