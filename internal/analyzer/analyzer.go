@@ -19,7 +19,7 @@ func NewClient(aiClient *ai.Client) *Client {
 	}
 }
 
-func (c *Client) Analyze(ctx context.Context, resume string, jobDescription string) (*JobMatchResult, error) {
+func (c *Client) Analyze(ctx context.Context, resume string, jobDescription string) (*JobMatchAnalysis, error) {
 	prompt := c.BuildJobMatchPrompt(resume, jobDescription)
 
 	temp := float32(0.2)
@@ -47,30 +47,30 @@ func (c *Client) Analyze(ctx context.Context, resume string, jobDescription stri
 		return nil, fmt.Errorf("failed to generate content: %w", err)
 	}
 
-	var matchResult JobMatchResult
-	if err := json.Unmarshal([]byte(jsonString), &matchResult); err != nil {
+	var matchAnalysis JobMatchAnalysis
+	if err := json.Unmarshal([]byte(jsonString), &matchAnalysis); err != nil {
 		return nil, fmt.Errorf("failed to unmarshal JSON response: %w", err)
 	}
 
-	return &matchResult, nil
+	return &matchAnalysis, nil
 }
 
 func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []linkedin.JobPosting) []AnalyzedJob {
 	var analyzedJobs []AnalyzedJob
 	for _, job := range jobs {
-		result, err := c.Analyze(ctx, resume, job.DescriptionText)
+		analysis, err := c.Analyze(ctx, resume, job.DescriptionText)
 		if err != nil {
 			slog.Warn("Failed to analyze job match", "job_id", job.ID, "error", err)
-			result = &JobMatchResult{
+			analysis = &JobMatchAnalysis{
 				MatchScore:  0,
 				MatchReason: "Failed to analyze",
 			}
 		}
 		analyzedJobs = append(analyzedJobs, AnalyzedJob{
 			JobPosting: job,
-			Analysis:   *result,
+			Analysis:   *analysis,
 		})
-		slog.Info("Job analysis completed", "job_id", job.ID, "match_score", result.MatchScore, "match_reason", result.MatchReason)
+		slog.Info("Job analysis completed", "job_id", job.ID, "match_score", analysis.MatchScore, "match_reason", analysis.MatchReason)
 	}
 
 	return analyzedJobs
