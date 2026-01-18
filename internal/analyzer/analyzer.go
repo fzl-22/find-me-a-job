@@ -38,27 +38,57 @@ func (c *Client) Analyze(ctx context.Context, resume string, jobDescription stri
 					"type":        "string",
 					"description": "Reason for the match score",
 				},
+				"matching_skills": map[string]any{
+					"type":        "array",
+					"description": "List of skills that match between the resume and the job description",
+					"items": map[string]any{
+						"type": "string",
+					},
+				},
+				"missing_skills": map[string]any{
+					"type":        "array",
+					"description": "List of skills from the job description that are missing from the resume",
+					"items": map[string]any{
+						"type": "string",
+					},
+				},
 			},
-			"required": []string{"match_score", "match_reason"},
+			"required": []string{"match_score", "match_reason", "matching_skills", "missing_skills"},
 		},
 	}
 
-	jsonString, err := c.aiClient.GenerateContent(ctx, prompt, &config)
-	if err != nil {
-		return nil, fmt.Errorf("failed to generate content: %w", err)
-	}
+	const maxRetries = 3
+	var lastErr error
 
-	var matchAnalysis JobMatchAnalysis
-	if err := json.Unmarshal([]byte(jsonString), &matchAnalysis); err != nil {
-		return nil, fmt.Errorf("failed to unmarshal JSON response: %w", err)
-	}
+	for attempt := 1; attempt <= 3; attempt++ {
+		jsonString, err := c.aiClient.GenerateContent(ctx, prompt, &config)
+		if err != nil {
+			return nil, fmt.Errorf("failed to generate content: %w", err)
+		}
 
-	return &matchAnalysis, nil
+		var matchAnalysis JobMatchAnalysis
+		if err := json.Unmarshal([]byte(jsonString), &matchAnalysis); err != nil {
+			slog.Warn("Received malformed JSON from AI",
+				"attempt", attempt,
+				"max_retries", maxRetries,
+				"error", err,
+				"raw_response", jsonString,
+			)
+			lastErr = err
+			continue
+		}
+		return &matchAnalysis, nil
+	}
+	return nil, fmt.Errorf("analysis failed after %d attempts: %w", maxRetries, lastErr)
 }
 
-func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []linkedin.JobPosting) []AnalyzedJob {
+func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []linkedin.JobPosting, concurrency int) []AnalyzedJob {
+	if concurrency <= 0 {
+		concurrency = 10
+	}
+
 	var wg sync.WaitGroup
-	sem := make(chan struct{}, 10)
+	sem := make(chan struct{}, concurrency)
 
 	results := make(chan AnalyzedJob, len(jobs))
 	for _, job := range jobs {
@@ -83,7 +113,7 @@ func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []linkedi
 				}
 			}
 
-			slog.Info("Job analysis completed", "job_id", job.ID, "match_score", analysis.MatchScore, "match_reason", analysis.MatchReason)
+			slog.Info("Job analysis completed", "job_id", job.ID, "match_score", analysis.MatchScore, "match_reason", analysis.MatchReason, "matching_skills", analysis.MatchingSkills, "missing_skills", analysis.MissingSkills)
 
 			results <- AnalyzedJob{
 				JobPosting: job,
