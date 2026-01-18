@@ -79,7 +79,7 @@ func run() error {
 
 	timestamp := time.Now().Format("20060102_150405")
 	filename := fmt.Sprintf("jobs_%s.csv", timestamp)
-	headers := []string{"Match Score", "Match Reason", "ID", "Date Posted", "Title", "Company", "Industry", "Salary", "Remote", "Location", "Seniority", "Employment Type", "Description", "URL", "External Apply URL"}
+	headers := []string{"ID", "Match Score", "Match Reason", "Matching Skills", "Missing Skills", "Date Posted", "Title", "Company", "Industry", "Salary", "Remote", "Location", "Seniority", "Employment Type", "Description", "URL", "External Apply URL"}
 
 	if err := exporter.ToCSV(filename, headers, batchAnalysisResult, mapAnalyzedJobToRow); err != nil {
 		sendErrorEmail(ctx, *mailerClient, cfg, err)
@@ -155,7 +155,12 @@ func sendErrorEmail(ctx context.Context, client mailer.Client, cfg *config.Confi
 	}
 }
 
-func mapJobToRow(job linkedin.JobPosting) []string {
+func mapAnalyzedJobToRow(job analyzer.AnalyzedJob) []string {
+	matchScore := fmt.Sprintf("%d", job.Analysis.MatchScore)
+	matchReason := job.Analysis.MatchReason
+	matchingSkills := strings.Join(job.Analysis.MatchingSkills, "; ")
+	missingSkills := strings.Join(job.Analysis.MissingSkills, "; ")
+
 	location := strings.Join(job.LocationsDerived, "; ")
 	if location == "" {
 		location = "Unknown"
@@ -173,6 +178,10 @@ func mapJobToRow(job linkedin.JobPosting) []string {
 
 	return []string{
 		job.ID,
+		matchScore,
+		matchReason,
+		matchingSkills,
+		missingSkills,
 		job.DatePosted,
 		job.Title,
 		job.Organization,
@@ -186,13 +195,4 @@ func mapJobToRow(job linkedin.JobPosting) []string {
 		job.URL,
 		job.ExternalApplyURL,
 	}
-}
-
-func mapAnalyzedJobToRow(job analyzer.AnalyzedJob) []string {
-	baseRow := mapJobToRow(job.JobPosting)
-
-	matchScore := fmt.Sprintf("%d", job.Analysis.MatchScore)
-	matchReason := job.Analysis.MatchReason
-
-	return append([]string{matchScore, matchReason}, baseRow...)
 }

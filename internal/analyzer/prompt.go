@@ -35,6 +35,8 @@ func (c *Client) BuildJobMatchPrompt(resumeContent string, jobDescription string
 	{
 		"match_score": <number>,
 		"match_reason": "<string: A concise 2-3 sentence explanation of the score>",
+		"matching_skills": ["<string>", "<string>"],
+		"missing_skills": ["<string>", "<string>"]
 	}`
 
 	p := strings.Replace(template, "{{RESUME_CONTENT}}", resumeContent, 1)

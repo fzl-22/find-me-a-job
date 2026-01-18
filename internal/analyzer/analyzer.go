@@ -38,8 +38,22 @@ func (c *Client) Analyze(ctx context.Context, resume string, jobDescription stri
 					"type":        "string",
 					"description": "Reason for the match score",
 				},
+				"matching_skills": map[string]any{
+					"type":        "array",
+					"description": "List of skills that match between the resume and the job description",
+					"items": map[string]any{
+						"type": "string",
+					},
+				},
+				"missing_skills": map[string]any{
+					"type":        "array",
+					"description": "List of skills from the job description that are missing from the resume",
+					"items": map[string]any{
+						"type": "string",
+					},
+				},
 			},
-			"required": []string{"match_score", "match_reason"},
+			"required": []string{"match_score", "match_reason", "matching_skills", "missing_skills"},
 		},
 	}
 
@@ -83,7 +97,7 @@ func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []linkedi
 				}
 			}
 
-			slog.Info("Job analysis completed", "job_id", job.ID, "match_score", analysis.MatchScore, "match_reason", analysis.MatchReason)
+			slog.Info("Job analysis completed", "job_id", job.ID, "match_score", analysis.MatchScore, "match_reason", analysis.MatchReason, "matching_skills", analysis.MatchingSkills, "missing_skills", analysis.MissingSkills)
 
 			results <- AnalyzedJob{
 				JobPosting: job,
