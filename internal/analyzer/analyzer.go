@@ -56,24 +56,11 @@ func (c *Client) Analyze(ctx context.Context, resume string, jobDescription stri
 	return &matchAnalysis, nil
 }
 
-type SafeCollector[T any] struct {
-	sync.Mutex
-	collected []T
-}
-
-func (c *SafeCollector[T]) Append(data T) {
-	c.Lock()
-	defer c.Unlock()
-	c.collected = append(c.collected, data)
-}
-
 func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []linkedin.JobPosting) []AnalyzedJob {
 	var wg sync.WaitGroup
 	sem := make(chan struct{}, 10)
 
-	batchAnalysisResult := SafeCollector[AnalyzedJob]{
-		collected: make([]AnalyzedJob, 0, len(jobs)),
-	}
+	results := make(chan AnalyzedJob, len(jobs))
 	for _, job := range jobs {
 		if ctx.Err() != nil {
 			slog.Warn("Context cancelled, stopping batch analysis")
@@ -92,22 +79,27 @@ func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []linkedi
 				slog.Warn("Failed to analyze job match", "job_id", job.ID, "error", err)
 				analysis = &JobMatchAnalysis{
 					MatchScore:  0,
-					MatchReason: "Failed to analyze",
+					MatchReason: fmt.Sprintf("Failed to analyze job match: %v", err),
 				}
 			}
 
 			slog.Info("Job analysis completed", "job_id", job.ID, "match_score", analysis.MatchScore, "match_reason", analysis.MatchReason)
 
-			analyzedJob := AnalyzedJob{
+			results <- AnalyzedJob{
 				JobPosting: job,
 				Analysis:   *analysis,
 			}
-
-			batchAnalysisResult.Append(analyzedJob)
 		}(job)
 	}
 
 	wg.Wait()
 
-	return batchAnalysisResult.collected
+	close(results)
+
+	var collected []AnalyzedJob
+	for result := range results {
+		collected = append(collected, result)
+	}
+
+	return collected
 }
