@@ -4,10 +4,11 @@ import (
 	"context"
 	"find-me-a-job/internal/analyzer"
 	"find-me-a-job/internal/config"
-	"find-me-a-job/internal/linkedin"
 	"find-me-a-job/pkg/ai"
 	"find-me-a-job/pkg/ai/gemini"
 	"find-me-a-job/pkg/exporter"
+	"find-me-a-job/pkg/job"
+	"find-me-a-job/pkg/job/linkedin"
 	"find-me-a-job/pkg/mailer"
 	"flag"
 	"fmt"
@@ -21,59 +22,79 @@ func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	slog.SetDefault(logger)
 
-	if err := run(); err != nil {
-		slog.Error("Application failed", "error", err)
-		os.Exit(1)
-	}
-}
-
-func run() error {
 	flags := parseFlags()
 
 	cfg, err := config.New()
 	if err != nil {
-		return fmt.Errorf("config load failed: %w", err)
+		slog.Error("Config load failed", "error", err)
+		os.Exit(1)
 	}
 
 	timeout := time.Duration(cfg.App.TimeoutSeconds) * time.Second
-	if timeout == 0 {
-		timeout = 60 * time.Second
-	}
-
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
 	mailerClient, err := mailer.NewClient(cfg.Mailer)
 	if err != nil {
-		return fmt.Errorf("mailer init failed: %w", err)
+		slog.Error("Mailer init failed", "error", err)
+		os.Exit(1)
 	}
+
+	linkedinClient := linkedin.NewClient(cfg.RapidLinkedin, timeout)
 
 	var aiClient ai.Client
 
 	if cfg.AI.Provider == "gemini" {
 		aiClient, err = gemini.NewClient(ctx, cfg.AI.Model)
 	} else {
-		return fmt.Errorf("ai provider is not supported: %s", cfg.AI.Provider)
+		slog.Error("AI init failed", "error", fmt.Errorf("ai provider is not supported: %s", cfg.AI.Provider))
+		os.Exit(1)
 	}
 	if err != nil {
-		return fmt.Errorf("ai init failed: %w", err)
+		slog.Error("AI init failed", "error", err)
+		os.Exit(1)
 	}
 
+	// AI orchestrator
 	analyzerClient := analyzer.NewClient(&aiClient)
 
-	linkedinClient := linkedin.NewClient(cfg.RapidLinkedin, timeout)
+	app := &Application{
+		JobSearcher: linkedinClient,
+		Analyzer:    analyzerClient,
+		Mailer:      mailerClient,
+		Config:      cfg,
+	}
+
+	if err := app.Run(ctx, flags); err != nil {
+		slog.Error("Application failed", "error", err)
+		os.Exit(1)
+	}
+}
+
+type Application struct {
+	JobSearcher job.JobSearcher
+	Analyzer    *analyzer.Client
+	Mailer      *mailer.Client
+	Config      *config.Config
+}
+
+func (app *Application) Run(ctx context.Context, flags Flags) error {
+	timeout := time.Duration(app.Config.App.TimeoutSeconds) * time.Second
+	if timeout == 0 {
+		timeout = 60 * time.Second
+	}
 
 	slog.Info("Starting job search", "limit", flags.searchOpts.Limit)
 
-	jobs, err := linkedinClient.FindJobs(flags.searchOpts)
+	jobs, err := app.JobSearcher.FindJobs(flags.searchOpts)
 	if err != nil {
-		sendErrorEmail(ctx, *mailerClient, cfg, err)
+		sendErrorEmail(ctx, *app.Mailer, app.Config, err)
 		return fmt.Errorf("fetch jobs failed: %w", err)
 	}
 
 	slog.Info("Jobs fetched successfully", "count", len(jobs))
 
-	batchAnalysisResult := analyzerClient.BatchAnalyze(ctx, cfg.User.ResumeContent, jobs, flags.concurrency)
+	batchAnalysisResult := app.Analyzer.BatchAnalyze(ctx, app.Config.User.ResumeContent, jobs, flags.concurrency)
 
 	slog.Info("Jobs analyzed successfully", "count", len(batchAnalysisResult))
 
@@ -82,13 +103,13 @@ func run() error {
 	headers := []string{"ID", "Match Score", "Match Reason", "Matching Skills", "Missing Skills", "Date Posted", "Title", "Company", "Industry", "Salary", "Remote", "Location", "Seniority", "Employment Type", "Description", "URL", "External Apply URL"}
 
 	if err := exporter.ToCSV(filename, headers, batchAnalysisResult, mapAnalyzedJobToRow); err != nil {
-		sendErrorEmail(ctx, *mailerClient, cfg, err)
+		sendErrorEmail(ctx, *app.Mailer, app.Config, err)
 		return fmt.Errorf("csv export failed: %w", err)
 	}
 
 	slog.Info("CSV saved", "filename", filename)
 
-	if err := sendSuccessEmail(ctx, *mailerClient, cfg.App.RecipientEmails, filename, timestamp, len(jobs)); err != nil {
+	if err := sendSuccessEmail(ctx, *app.Mailer, app.Config.App.RecipientEmails, filename, timestamp, len(jobs)); err != nil {
 		slog.Warn("Failed to send success email", "error", err)
 	}
 
@@ -96,7 +117,7 @@ func run() error {
 }
 
 type Flags struct {
-	searchOpts  linkedin.SearchOptions
+	searchOpts  job.SearchOptions
 	concurrency int
 }
 
