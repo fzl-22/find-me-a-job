@@ -1,8 +1,6 @@
 package analyzer
 
-import (
-	"find-me-a-job/internal/linkedin"
-)
+import "find-me-a-job/pkg/job"
 
 type JobMatchAnalysis struct {
 	MatchScore     int      `json:"match_score"`
@@ -12,6 +10,6 @@ type JobMatchAnalysis struct {
 }
 
 type AnalyzedJob struct {
-	linkedin.JobPosting
+	job.JobPosting
 	Analysis JobMatchAnalysis
 }

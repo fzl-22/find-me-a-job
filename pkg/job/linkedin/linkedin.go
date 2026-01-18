@@ -2,6 +2,7 @@ package linkedin
 
 import (
 	"encoding/json"
+	"find-me-a-job/pkg/job"
 	"fmt"
 	"io"
 	"net/http"
@@ -16,18 +17,6 @@ type RapidLinkedinConfig struct {
 	ApiHost      string `mapstructure:"api_host"`
 	ApiKey       string `mapstructure:"api_key"`
 	MockFilePath string `mapstructure:"mock_file_path"`
-}
-
-type SearchOptions struct {
-	AdvancedTitleFilter     string
-	LocationFilter          string
-	DescriptionFilter       string
-	TypeFilter              string
-	AIExperienceLevelFilter string
-	AIWorkArrangementFilter string
-	DescriptionType         string
-	Limit                   int
-	Offset                  int
 }
 
 type APIErrorResponse struct {
@@ -51,7 +40,7 @@ func NewClient(config RapidLinkedinConfig, timeout time.Duration) *Client {
 	}
 }
 
-func (c *Client) FindJobs(opts SearchOptions) ([]JobPosting, error) {
+func (c *Client) FindJobs(opts job.SearchOptions) ([]job.JobPosting, error) {
 	if c.config.MockFilePath != "" {
 		return c.mockFindJobs(opts)
 	}
@@ -89,7 +78,7 @@ func (c *Client) FindJobs(opts SearchOptions) ([]JobPosting, error) {
 		return nil, fmt.Errorf("api request failed (status %d): %s", res.StatusCode, string(bodyBytes))
 	}
 
-	var jobs []JobPosting
+	var jobs []job.JobPosting
 	if err := json.NewDecoder(res.Body).Decode(&jobs); err != nil {
 		return nil, fmt.Errorf("failed to decode json: %w", err)
 	}
@@ -97,7 +86,7 @@ func (c *Client) FindJobs(opts SearchOptions) ([]JobPosting, error) {
 	return jobs, nil
 }
 
-func (c *Client) mockFindJobs(opts SearchOptions) ([]JobPosting, error) {
+func (c *Client) mockFindJobs(opts job.SearchOptions) ([]job.JobPosting, error) {
 	fmt.Printf("MOCK MODE: Loading jobs from %s with %v options\n", c.config.MockFilePath, opts)
 
 	file, err := os.Open(c.config.MockFilePath)
@@ -106,7 +95,7 @@ func (c *Client) mockFindJobs(opts SearchOptions) ([]JobPosting, error) {
 	}
 	defer file.Close()
 
-	var jobs []JobPosting
+	var jobs []job.JobPosting
 	if err := json.NewDecoder(file).Decode(&jobs); err != nil {
 		return nil, fmt.Errorf("failed to decode mock json: %w", err)
 	}
@@ -116,7 +105,7 @@ func (c *Client) mockFindJobs(opts SearchOptions) ([]JobPosting, error) {
 	return jobs, nil
 }
 
-func (c *Client) buildURL(opts SearchOptions) (string, error) {
+func (c *Client) buildURL(opts job.SearchOptions) (string, error) {
 	u := url.URL{
 		Scheme: "https",
 		Host:   c.config.ApiHost,

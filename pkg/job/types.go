@@ -1,8 +1,19 @@
-package linkedin
+package job
 
 import "fmt"
 
-// JobPosting represents the main job object returned by the API.
+type SearchOptions struct {
+	AdvancedTitleFilter     string
+	LocationFilter          string
+	DescriptionFilter       string
+	TypeFilter              string
+	AIExperienceLevelFilter string
+	AIWorkArrangementFilter string
+	DescriptionType         string
+	Limit                   int
+	Offset                  int
+}
+
 type JobPosting struct {
 	ID               string   `json:"id"`
 	DatePosted       string   `json:"date_posted"` // Keep as string for safety, parse to time.Time in logic

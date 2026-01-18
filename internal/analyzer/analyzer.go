@@ -3,8 +3,8 @@ package analyzer
 import (
 	"context"
 	"encoding/json"
-	"find-me-a-job/internal/linkedin"
 	"find-me-a-job/pkg/ai"
+	"find-me-a-job/pkg/job"
 	"fmt"
 	"log/slog"
 	"sync"
@@ -82,7 +82,7 @@ func (c *Client) Analyze(ctx context.Context, resume string, jobDescription stri
 	return nil, fmt.Errorf("analysis failed after %d attempts: %w", maxRetries, lastErr)
 }
 
-func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []linkedin.JobPosting, concurrency int) []AnalyzedJob {
+func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []job.JobPosting, concurrency int) []AnalyzedJob {
 	if concurrency <= 0 {
 		concurrency = 10
 	}
@@ -91,7 +91,7 @@ func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []linkedi
 	sem := make(chan struct{}, concurrency)
 
 	results := make(chan AnalyzedJob, len(jobs))
-	for _, job := range jobs {
+	for _, j := range jobs {
 		if ctx.Err() != nil {
 			slog.Warn("Context cancelled, stopping batch analysis")
 			break
@@ -100,7 +100,7 @@ func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []linkedi
 		wg.Add(1)
 		sem <- struct{}{}
 
-		go func(job linkedin.JobPosting) {
+		go func(job job.JobPosting) {
 			defer wg.Done()
 			defer func() { <-sem }()
 
@@ -119,7 +119,7 @@ func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []linkedi
 				JobPosting: job,
 				Analysis:   *analysis,
 			}
-		}(job)
+		}(j)
 	}
 
 	wg.Wait()
