@@ -73,15 +73,15 @@ func run() error {
 
 	slog.Info("Jobs fetched successfully", "count", len(jobs))
 
-	analyzedJobs := analyzerClient.BatchAnalyze(ctx, cfg.User.ResumeContent, jobs)
+	batchAnalysisResult := analyzerClient.BatchAnalyze(ctx, cfg.User.ResumeContent, jobs)
 
-	slog.Info("Jobs analyzed successfully", "count", len(analyzedJobs))
+	slog.Info("Jobs analyzed successfully", "count", len(batchAnalysisResult))
 
 	timestamp := time.Now().Format("20060102_150405")
 	filename := fmt.Sprintf("jobs_%s.csv", timestamp)
 	headers := []string{"Match Score", "Match Reason", "ID", "Date Posted", "Title", "Company", "Industry", "Salary", "Remote", "Location", "Seniority", "Employment Type", "Description", "URL", "External Apply URL"}
 
-	if err := exporter.ToCSV(filename, headers, analyzedJobs, mapAnalyzedJobToRow); err != nil {
+	if err := exporter.ToCSV(filename, headers, batchAnalysisResult, mapAnalyzedJobToRow); err != nil {
 		sendErrorEmail(ctx, *mailerClient, cfg, err)
 		return fmt.Errorf("csv export failed: %w", err)
 	}

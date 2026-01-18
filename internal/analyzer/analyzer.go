@@ -7,6 +7,7 @@ import (
 	"find-me-a-job/pkg/ai"
 	"fmt"
 	"log/slog"
+	"sync"
 )
 
 type Client struct {
@@ -55,23 +56,63 @@ func (c *Client) Analyze(ctx context.Context, resume string, jobDescription stri
 	return &matchAnalysis, nil
 }
 
+type BatchAnalysisResult struct {
+	sync.Mutex
+	Results []AnalyzedJob
+}
+
+type SafeCollector[T any] struct {
+	sync.Mutex
+	collected []T
+}
+
+func (c *SafeCollector[T]) Append(data T) {
+	c.Lock()
+	defer c.Unlock()
+	c.collected = append(c.collected, data)
+}
+
 func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []linkedin.JobPosting) []AnalyzedJob {
-	var analyzedJobs []AnalyzedJob
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, 10)
+
+	batchAnalysisResult := SafeCollector[AnalyzedJob]{
+		collected: make([]AnalyzedJob, 0, len(jobs)),
+	}
 	for _, job := range jobs {
-		analysis, err := c.Analyze(ctx, resume, job.DescriptionText)
-		if err != nil {
-			slog.Warn("Failed to analyze job match", "job_id", job.ID, "error", err)
-			analysis = &JobMatchAnalysis{
-				MatchScore:  0,
-				MatchReason: "Failed to analyze",
-			}
+		if ctx.Err() != nil {
+			slog.Warn("Context cancelled, stopping batch analysis")
+			break
 		}
-		analyzedJobs = append(analyzedJobs, AnalyzedJob{
-			JobPosting: job,
-			Analysis:   *analysis,
-		})
-		slog.Info("Job analysis completed", "job_id", job.ID, "match_score", analysis.MatchScore, "match_reason", analysis.MatchReason)
+
+		wg.Add(1)
+		sem <- struct{}{}
+
+		go func(job linkedin.JobPosting) {
+			defer wg.Done()
+			defer func() { <-sem }()
+
+			analysis, err := c.Analyze(ctx, resume, job.DescriptionText)
+			if err != nil {
+				slog.Warn("Failed to analyze job match", "job_id", job.ID, "error", err)
+				analysis = &JobMatchAnalysis{
+					MatchScore:  0,
+					MatchReason: "Failed to analyze",
+				}
+			}
+
+			slog.Info("Job analysis completed", "job_id", job.ID, "match_score", analysis.MatchScore, "match_reason", analysis.MatchReason)
+
+			analyzedJob := AnalyzedJob{
+				JobPosting: job,
+				Analysis:   *analysis,
+			}
+
+			batchAnalysisResult.Append(analyzedJob)
+		}(job)
 	}
 
-	return analyzedJobs
+	wg.Wait()
+
+	return batchAnalysisResult.collected
 }
