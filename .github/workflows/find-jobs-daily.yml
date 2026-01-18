@@ -69,4 +69,5 @@ jobs:
             --ai-experience-level-filter="${{ vars.PARAM_AI_EXPERIENCE_LEVEL_FILTER }}" \
             --description-type="${{ vars.PARAM_DESCRIPTION_TYPE }}" \
             --limit=${{ vars.PARAM_LIMIT }} \
-            --offset=${{ vars.PARAM_OFFSET }}
+            --offset=${{ vars.PARAM_OFFSET }} \
+            --concurrency=${{ vars.PARAM_CONCURRENCY }}
