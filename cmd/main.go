@@ -2,10 +2,13 @@ package main
 
 import (
 	"context"
+	"find-me-a-job/internal/analyzer"
 	"find-me-a-job/internal/config"
-	"find-me-a-job/internal/exporter"
 	"find-me-a-job/internal/linkedin"
-	"find-me-a-job/internal/mailer"
+	"find-me-a-job/pkg/ai"
+	"find-me-a-job/pkg/ai/gemini"
+	"find-me-a-job/pkg/exporter"
+	"find-me-a-job/pkg/mailer"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -40,12 +43,25 @@ func run() error {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
-	mailerClient, err := mailer.New(cfg.Mailer)
+	mailerClient, err := mailer.NewClient(cfg.Mailer)
 	if err != nil {
 		return fmt.Errorf("mailer init failed: %w", err)
 	}
 
-	linkedinClient := linkedin.New(cfg.RapidLinkedin, timeout)
+	var aiClient ai.Client
+
+	if cfg.AI.Provider == "gemini" {
+		aiClient, err = gemini.NewClient(ctx, cfg.AI.Model)
+	} else {
+		return fmt.Errorf("ai provider is not supported: %s", cfg.AI.Provider)
+	}
+	if err != nil {
+		return fmt.Errorf("ai init failed: %w", err)
+	}
+
+	analyzerClient := analyzer.NewClient(&aiClient)
+
+	linkedinClient := linkedin.NewClient(cfg.RapidLinkedin, timeout)
 
 	slog.Info("Starting job search", "limit", opts.Limit)
 
@@ -57,11 +73,15 @@ func run() error {
 
 	slog.Info("Jobs fetched successfully", "count", len(jobs))
 
+	batchAnalysisResult := analyzerClient.BatchAnalyze(ctx, cfg.User.ResumeContent, jobs)
+
+	slog.Info("Jobs analyzed successfully", "count", len(batchAnalysisResult))
+
 	timestamp := time.Now().Format("20060102_150405")
 	filename := fmt.Sprintf("jobs_%s.csv", timestamp)
-	headers := []string{"ID", "Date Posted", "Title", "Company", "Industry", "Salary", "Remote", "Location", "Seniority", "Employment Type", "Description", "URL", "External Apply URL"}
+	headers := []string{"Match Score", "Match Reason", "ID", "Date Posted", "Title", "Company", "Industry", "Salary", "Remote", "Location", "Seniority", "Employment Type", "Description", "URL", "External Apply URL"}
 
-	if err := exporter.ToCSV(filename, jobs, headers, mapJobToRow); err != nil {
+	if err := exporter.ToCSV(filename, headers, batchAnalysisResult, mapAnalyzedJobToRow); err != nil {
 		sendErrorEmail(ctx, *mailerClient, cfg, err)
 		return fmt.Errorf("csv export failed: %w", err)
 	}
@@ -173,4 +193,13 @@ func mapJobToRow(job linkedin.JobPosting) []string {
 		sanitize(job.URL),
 		sanitize(job.ExternalApplyURL),
 	}
+}
+
+func mapAnalyzedJobToRow(job analyzer.AnalyzedJob) []string {
+	baseRow := mapJobToRow(job.JobPosting)
+
+	matchScore := fmt.Sprintf("%d", job.Analysis.MatchScore)
+	matchReason := job.Analysis.MatchReason
+
+	return append([]string{matchScore, matchReason}, baseRow...)
 }

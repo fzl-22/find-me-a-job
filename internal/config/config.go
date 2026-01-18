@@ -2,7 +2,8 @@ package config
 
 import (
 	"find-me-a-job/internal/linkedin"
-	"find-me-a-job/internal/mailer"
+	"find-me-a-job/pkg/ai"
+	"find-me-a-job/pkg/mailer"
 	"log"
 	"strings"
 
@@ -11,14 +12,20 @@ import (
 
 type Config struct {
 	App           AppConfig                    `mapstructure:"app"`
+	User          UserConfig                   `mapstructure:"user"`
 	RapidLinkedin linkedin.RapidLinkedinConfig `mapstructure:"rapid_linkedin"`
 	Mailer        mailer.Config                `mapstructure:"mailer"`
+	AI            ai.Config                    `mapstructure:"ai"`
 }
 
 type AppConfig struct {
 	Name            string   `mapstructure:"name"`
 	RecipientEmails []string `mapstructure:"recipient_emails"`
 	TimeoutSeconds  int      `mapstructure:"timeout_seconds"`
+}
+
+type UserConfig struct {
+	ResumeContent string `mapstructure:"resume_content"`
 }
 
 func New() (*Config, error) {
@@ -34,6 +41,9 @@ func New() (*Config, error) {
 		return nil, err
 	}
 	if err := viper.BindEnv("app.timeout_seconds", "APP_TIMEOUT_SECONDS"); err != nil {
+		return nil, err
+	}
+	if err := viper.BindEnv("user.resume_content", "USER_RESUME_CONTENT"); err != nil {
 		return nil, err
 	}
 	if err := viper.BindEnv("rapid_linkedin.api_base_url", "RAPID_LINKEDIN_API_BASE_URL"); err != nil {
@@ -61,6 +71,12 @@ func New() (*Config, error) {
 		return nil, err
 	}
 	if err := viper.BindEnv("mailer.from", "MAILER_FROM"); err != nil {
+		return nil, err
+	}
+	if err := viper.BindEnv("ai.provider", "AI_PROVIDER"); err != nil {
+		return nil, err
+	}
+	if err := viper.BindEnv("ai.model", "AI_MODEL"); err != nil {
 		return nil, err
 	}
 
