@@ -3,8 +3,8 @@ package analyzer
 import (
 	"context"
 	"encoding/json"
-	"find-me-a-job/internal/ai"
 	"find-me-a-job/internal/linkedin"
+	"find-me-a-job/pkg/ai"
 	"fmt"
 	"log/slog"
 )

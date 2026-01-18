@@ -2,7 +2,7 @@ package gemini
 
 import (
 	"context"
-	"find-me-a-job/internal/ai"
+	"find-me-a-job/pkg/ai"
 	"fmt"
 
 	"google.golang.org/genai"

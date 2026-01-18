@@ -1,9 +1,9 @@
 package config
 
 import (
-	"find-me-a-job/internal/ai"
 	"find-me-a-job/internal/linkedin"
-	"find-me-a-job/internal/mailer"
+	"find-me-a-job/pkg/ai"
+	"find-me-a-job/pkg/mailer"
 	"log"
 	"strings"
 

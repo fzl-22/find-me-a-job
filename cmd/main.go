@@ -2,13 +2,13 @@ package main
 
 import (
 	"context"
-	"find-me-a-job/internal/ai"
-	"find-me-a-job/internal/ai/gemini"
 	"find-me-a-job/internal/analyzer"
 	"find-me-a-job/internal/config"
-	"find-me-a-job/internal/exporter"
 	"find-me-a-job/internal/linkedin"
-	"find-me-a-job/internal/mailer"
+	"find-me-a-job/pkg/ai"
+	"find-me-a-job/pkg/ai/gemini"
+	"find-me-a-job/pkg/exporter"
+	"find-me-a-job/pkg/mailer"
 	"flag"
 	"fmt"
 	"log/slog"
