@@ -56,11 +56,6 @@ func (c *Client) Analyze(ctx context.Context, resume string, jobDescription stri
 	return &matchAnalysis, nil
 }
 
-type BatchAnalysisResult struct {
-	sync.Mutex
-	Results []AnalyzedJob
-}
-
 type SafeCollector[T any] struct {
 	sync.Mutex
 	collected []T
