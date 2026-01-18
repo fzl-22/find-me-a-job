@@ -43,7 +43,7 @@ func run() error {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
-	mailerClient, err := mailer.New(cfg.Mailer)
+	mailerClient, err := mailer.NewClient(cfg.Mailer)
 	if err != nil {
 		return fmt.Errorf("mailer init failed: %w", err)
 	}
@@ -51,7 +51,7 @@ func run() error {
 	var aiClient ai.Client
 
 	if cfg.AI.Provider == "gemini" {
-		aiClient, err = gemini.NewGemini(ctx, cfg.AI.Model)
+		aiClient, err = gemini.NewClient(ctx, cfg.AI.Model)
 	} else {
 		return fmt.Errorf("ai provider is not supported: %s", cfg.AI.Provider)
 	}
@@ -61,7 +61,7 @@ func run() error {
 
 	analyzerClient := analyzer.NewClient(&aiClient)
 
-	linkedinClient := linkedin.New(cfg.RapidLinkedin, timeout)
+	linkedinClient := linkedin.NewClient(cfg.RapidLinkedin, timeout)
 
 	slog.Info("Starting job search", "limit", opts.Limit)
 

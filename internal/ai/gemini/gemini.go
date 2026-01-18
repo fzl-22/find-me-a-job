@@ -13,7 +13,7 @@ type Client struct {
 	model  string
 }
 
-func NewGemini(ctx context.Context, model string) (*Client, error) {
+func NewClient(ctx context.Context, model string) (*Client, error) {
 	client, err := genai.NewClient(ctx, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create gemini client: %w", err)

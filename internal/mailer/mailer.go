@@ -30,7 +30,7 @@ type Message struct {
 	IsHTML      bool
 }
 
-func New(config Config) (*Client, error) {
+func NewClient(config Config) (*Client, error) {
 	client, err := mail.NewClient(
 		config.Host,
 		mail.WithPort(config.Port),

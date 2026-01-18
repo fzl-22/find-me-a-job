@@ -39,7 +39,7 @@ type Client struct {
 	httpClient *http.Client
 }
 
-func New(config RapidLinkedinConfig, timeout time.Duration) *Client {
+func NewClient(config RapidLinkedinConfig, timeout time.Duration) *Client {
 	if timeout == 0 {
 		timeout = 10 * time.Second
 	}
