@@ -4,16 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"find-me-a-job/internal/ai"
+	"find-me-a-job/internal/linkedin"
 	"fmt"
+	"log/slog"
 )
 
 type Client struct {
 	aiClient ai.Client
-}
-
-type JobMatchResult struct {
-	MatchScore  int    `json:"match_score"`
-	MatchReason string `json:"match_reason"`
 }
 
 func NewClient(aiClient *ai.Client) *Client {
@@ -22,7 +19,7 @@ func NewClient(aiClient *ai.Client) *Client {
 	}
 }
 
-func (c *Client) AnalyzeJobMatch(ctx context.Context, resume string, jobDescription string) (*JobMatchResult, error) {
+func (c *Client) Analyze(ctx context.Context, resume string, jobDescription string) (*JobMatchResult, error) {
 	prompt := c.BuildJobMatchPrompt(resume, jobDescription)
 
 	temp := float32(0.2)
@@ -56,4 +53,25 @@ func (c *Client) AnalyzeJobMatch(ctx context.Context, resume string, jobDescript
 	}
 
 	return &matchResult, nil
+}
+
+func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []linkedin.JobPosting) []AnalyzedJob {
+	var analyzedJobs []AnalyzedJob
+	for _, job := range jobs {
+		result, err := c.Analyze(ctx, resume, job.DescriptionText)
+		if err != nil {
+			slog.Warn("Failed to analyze job match", "job_id", job.ID, "error", err)
+			result = &JobMatchResult{
+				MatchScore:  0,
+				MatchReason: "Failed to analyze",
+			}
+		}
+		analyzedJobs = append(analyzedJobs, AnalyzedJob{
+			JobPosting: job,
+			Analysis:   *result,
+		})
+		slog.Info("Job analysis completed", "job_id", job.ID, "match_score", result.MatchScore, "match_reason", result.MatchReason)
+	}
+
+	return analyzedJobs
 }
