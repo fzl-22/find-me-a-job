@@ -1,17 +1,23 @@
 # Find Me a Job
 
-`find-me-a-job` is a command-line tool that automatically fetches the latest job postings from LinkedIn, filters them based on your preferences, and can be configured to send email notifications.
+`find-me-a-job` is a command-line tool that automatically fetches the latest job postings from LinkedIn, filters them based on your preferences, analyzes them using AI (Google Gemini) against your resume, and sends email notifications with the results.
 
-I built this project to automate the tedious process of searching for jobs on LinkedIn. I wanted a way to quickly find relevant job postings without having to manually search and filter them every day.
+I built this project to automate the tedious process of searching for jobs on LinkedIn. I wanted a way to quickly find relevant job postings, sort them by relevance to my specific resume, and receive a digest without having to manually search and filter every day.
 
 ## Features
 
-- **Automated Job Search:** Fetches the latest job postings from LinkedIn.
+- **Automated Job Search:** Fetches the latest job postings from LinkedIn via RapidAPI.
+- **AI-Powered Resume Matching:** Uses Google Gemini to analyze job descriptions against your resume.
+  - **Scoring:** Assigns a match score (0-100) to every job.
+  - **Reasoning:** Provides a concise reason for the match score.
+  - **Skill Gap Analysis:** Identifies matching skills and missing skills.
+  - **Schema Mode:** Utilizes Gemini's Structured Outputs to enforce a strict JSON schema for machine-readable results.
 - **Advanced Filtering:** Filters jobs based on title, location, description, job type, experience level, and work arrangement.
-- **CSV Export:** Exports the filtered job postings to a CSV file.
-- **Email Notifications:** Sends email notifications for new job postings.
+- **Concurrent Processing:** Uses efficient concurrency to analyze multiple jobs simultaneously.
+- **CSV Export:** Exports the filtered and analyzed job postings to a CSV file.
+- **Email Notifications:** Sends email notifications with the CSV report attached.
 - **Dockerized:** Ready to run as a scheduled task or in CI/CD pipelines.
-- **GitHub Actions Integration:** Includes a GitHub Actions workflow to automate the job search process.
+- **GitHub Actions Integration:** Includes a pre-configured CI/CD workflow (`.github/workflows/find-jobs-daily.yml`) to automate the daily job search.
 
 ## Setup Locally
 
@@ -32,7 +38,12 @@ I built this project to automate the tedious process of searching for jobs on Li
 
     Adjust the `.env` according to your desired configuration.
 
-    > _Note_: You can get your `RAPID_LINKEDIN_API_KEY` from [RapidAPI](https://rapidapi.com/p/linkedin-job-search-api). Basic plan (free) is enough.
+    **Required Configuration:**
+    You must configure the following in your `.env`:
+    - **LinkedIn API:** Get your key from [RapidAPI](https://rapidapi.com/fantastic-jobs-fantastic-jobs-default/api/linkedin-job-search-api).
+    - **AI Configuration:** Set `AI_PROVIDER=gemini` and `AI_MODEL` (e.g., `gemini-2.5-flash`).
+    - **Gemini API Key:** Ensure `GEMINI_API_KEY` is set (required by the Google GenAI SDK).
+    - **Resume:** Paste your resume text into `USER_RESUME_CONTENT`.
 
 3.  **Install dependencies:**
 
@@ -61,13 +72,14 @@ I built this project to automate the tedious process of searching for jobs on Li
         --ai-work-arrangement-filter="On-site,Hybrid,Remote OK,Remote Solely" \
         --ai-experience-level-filter="0-2,2-5" \
         --limit=100 \
-        --offset=0
+        --offset=0 \
+        --concurrency=10
     ```
 
 ### With Make
 
 ```bash
-make run ARGS="--advanced-title-filter=\"('Software' | 'Backend' | 'Mobile' | 'DevOps' | 'Cloud' | 'Site Reliability' | 'Developer')\" --location-filter=\"Indonesia OR Malaysia\" --description-filter=\"Golang OR TypeScript OR Node.js OR JavaScript OR AWS OR Terraform OR Docker\" --type-filter=\"FULL_TIME,CONTRACTOR\" --ai-work-arrangement-filter=\"On-site,Hybrid,Remote OK,Remote Solely\" --ai-experience-level-filter=\"0-2,2-5\" --limit=100 --offset=0"
+make run ARGS="--advanced-title-filter=\"('Software' | 'Backend' | 'Mobile' | 'DevOps' | 'Cloud' | 'Site Reliability' | 'Developer')\" --location-filter=\"Indonesia OR Malaysia\" --description-filter=\"Golang OR TypeScript OR Node.js OR JavaScript OR AWS OR Terraform OR Docker\" --type-filter=\"FULL_TIME,CONTRACTOR\" --ai-work-arrangement-filter=\"On-site,Hybrid,Remote OK,Remote Solely\" --ai-experience-level-filter=\"0-2,2-5\" --limit=100 --offset=0 --concurrency=10"
 ```
 
 ### With Go
@@ -83,10 +95,11 @@ bin/find-me-a-job \
     --ai-work-arrangement-filter="On-site,Hybrid,Remote OK,Remote Solely" \
     --ai-experience-level-filter="0-2,2-5" \
     --limit=100 \
-    --offset=0
+    --offset=0 \
+    --concurrency=10
 ```
 
-## Search Flags
+## Flags
 
 | Flag                         | Description                                                                                                           | Default                                  |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
@@ -99,6 +112,23 @@ bin/find-me-a-job \
 | `description-type`           | Return the job's full description.                                                                                    | `text`                                   |
 | `limit`                      | Limit results (10-100).                                                                                               | `100`                                    |
 | `offset`                     | Pagination offset.                                                                                                    | `0`                                      |
+| concurrency                  | Max concurrency for AI analysis (higher = faster but more API rate limits).                                           | 10                                       |
+
+## AI Analysis Logic
+
+The application uses a specifically crafted prompt to act as an "Expert Technical Recruiter". It evaluates the compatibility of your resume against each job description based on:
+
+1. **Tech Stack Match**: Languages, frameworks, and tools.
+2. **Experience Level Match**: Years of experience and seniority.
+3. **Domain Knowledge Match**: Industry specific problems and knowledge.
+
+> _Note: Generic soft skills are ignored unless critical to the role (e.g., "Team Lead")_.
+
+### Schema Mode (Structured Outputs)
+
+To ensure reliability, the application enables **Schema Mode** (JSON Schema enforcement). Instead of asking the AI to "please output JSON", we strictly define the output structure in the API call.
+
+This guarantees that Gemini **always** returns a valid JSON object containing exactly the required fields (`match_score`, `match_reason`, `matching_skills`, `missing_skills`), completely eliminating hallucinated formats.
 
 ## Automation
 
@@ -111,13 +141,17 @@ To enable the workflow, you need to set up the following repository secrets and 
 ### Secrets
 
 - `RAPID_LINKEDIN_API_KEY`: Your RapidAPI LinkedIn API key.
-- `MAILER_PASSWORD`: Your email password.
+- `MAILER_PASSWORD`: Your email app password.
+- `GEMINI_API_KEY`: Your Google Gemini API Key.
 - `DOCKERHUB_TOKEN`: Your DockerHub token.
 
 ### Variables
 
 - `APP_RECIPIENT_EMAILS`: A comma-separated list of recipient email addresses.
 - `APP_TIMEOUT_SECONDS`: The maximum duration (in seconds) the application is allowed to run before timing out. Defaults to 60 seconds if not set.
+- `USER_RESUME_CONTENT`: (Required) The raw text content of your resume for AI analysis.
+- `AI_PROVIDER`: Set to gemini.
+- `AI_MODEL`: Set to your desired model (e.g., gemini-1.5-flash).
 - `DOCKERHUB_USERNAME`: Your DockerHub username.
 - `MAILER_HOST`: Your email host.
 - `MAILER_PORT`: Your email port.
@@ -132,6 +166,7 @@ To enable the workflow, you need to set up the following repository secrets and 
 - `PARAM_DESCRIPTION_TYPE`: The description type to use.
 - `PARAM_LIMIT`: The limit to use.
 - `PARAM_OFFSET`: The offset to use.
+- `PARAM_CONCURRENCY`: The concurrency level for AI analysis.
 - `RAPID_LINKEDIN_API_BASE_URL`: The RapidAPI LinkedIn API base URL.
 - `RAPID_LINKEDIN_API_HOST`: The RapidAPI LinkedIn API host.
 - `TZ`: The timezone to use.
