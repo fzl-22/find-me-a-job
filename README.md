@@ -11,6 +11,7 @@ I built this project to automate the tedious process of searching for jobs on Li
   - **Scoring:** Assigns a match score (0-100) to every job.
   - **Reasoning:** Provides a concise reason for the match score.
   - **Skill Gap Analysis:** Identifies matching skills and missing skills.
+  - **Schema Mode:** Utilizes Gemini's Structured Outputs to enforce a strict JSON schema for machine-readable results.
 - **Advanced Filtering:** Filters jobs based on title, location, description, job type, experience level, and work arrangement.
 - **Concurrent Processing:** Uses efficient concurrency to analyze multiple jobs simultaneously.
 - **CSV Export:** Exports the filtered and analyzed job postings to a CSV file.
@@ -122,6 +123,12 @@ The application uses a specifically crafted prompt to act as an "Expert Technica
 3. **Domain Knowledge Match**: Industry specific problems and knowledge.
 
 > *Note: Generic soft skills are ignored unless critical to the role (e.g., "Team Lead")*.
+
+### Schema Mode (Structured Outputs)
+
+To ensure reliability, the application enables **Schema Mode** (JSON Schema enforcement). Instead of asking the AI to "please output JSON", we strictly define the output structure in the API call.
+
+This guarantees that Gemini **always** returns a valid JSON object containing exactly the required fields (`match_score`, `match_reason`, `matching_skills`, `missing_skills`), completely eliminating hallucinated formats.
 
 ## Automation
 
