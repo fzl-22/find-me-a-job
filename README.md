@@ -112,7 +112,7 @@ bin/find-me-a-job \
 | `description-type`           | Return the job's full description.                                                                                    | `text`                                   |
 | `limit`                      | Limit results (10-100).                                                                                               | `100`                                    |
 | `offset`                     | Pagination offset.                                                                                                    | `0`                                      |
-| concurrency                  | Max concurrency for AI analysis (higher = faster but more API rate limits).                                           | 10                                       |
+| `concurrency`                | Max concurrency for AI analysis (higher = faster but more API rate limits).                                           | 10                                       |
 
 ## AI Analysis Logic
 
