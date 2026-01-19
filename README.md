@@ -122,7 +122,7 @@ The application uses a specifically crafted prompt to act as an "Expert Technica
 2. **Experience Level Match**: Years of experience and seniority.
 3. **Domain Knowledge Match**: Industry specific problems and knowledge.
 
-> *Note: Generic soft skills are ignored unless critical to the role (e.g., "Team Lead")*.
+> _Note: Generic soft skills are ignored unless critical to the role (e.g., "Team Lead")_.
 
 ### Schema Mode (Structured Outputs)
 
