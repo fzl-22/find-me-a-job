@@ -173,5 +173,10 @@ To enable the workflow, you need to set up the following repository secrets and 
 
 ## What to Do Next?
 
-- Resume matching using LLM, resulting a match score and match reason columns to the CSV export.
-- For any job with a match score > 80, automaticaly generate a tailored cover letter. Save the cover letters as txt files, zip them, and attach the zip file to the email.
+[x] Resume matching using LLM, resulting a match score and match reason columns to the CSV export.
+
+[ ] For any job with a match score > 80, automatically generate a tailored cover letter. Save the cover letters as txt files, zip them, and attach the zip file to the email.
+
+[ ] Add support for other AI providers (OpenAI, Anthropic).
+
+[ ] Add a persistent database to track jobs already seen and avoid duplicates in emails.
