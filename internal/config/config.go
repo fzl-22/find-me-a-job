@@ -5,8 +5,10 @@ import (
 	"find-me-a-job/pkg/ai"
 	"find-me-a-job/pkg/mailer"
 	"log"
+	"reflect"
 	"strings"
 
+	"github.com/go-viper/mapstructure/v2"
 	"github.com/spf13/viper"
 )
 
@@ -32,53 +34,12 @@ func New() (*Config, error) {
 	viper.SetConfigName(".env")
 	viper.SetConfigType("env")
 	viper.AddConfigPath(".")
-	viper.AutomaticEnv()
 
-	if err := viper.BindEnv("app.name", "APP_NAME"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("app.recipient_emails_raw", "APP_RECIPIENT_EMAILS"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("app.timeout_seconds", "APP_TIMEOUT_SECONDS"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("user.resume_content", "USER_RESUME_CONTENT"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("rapid_linkedin.api_base_url", "RAPID_LINKEDIN_API_BASE_URL"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("rapid_linkedin.api_host", "RAPID_LINKEDIN_API_HOST"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("rapid_linkedin.api_key", "RAPID_LINKEDIN_API_KEY"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("rapid_linkedin.mock_file_path", "RAPID_LINKEDIN_MOCK_FILE_PATH"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("mailer.host", "MAILER_HOST"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("mailer.port", "MAILER_PORT"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("mailer.username", "MAILER_USERNAME"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("mailer.password", "MAILER_PASSWORD"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("mailer.from", "MAILER_FROM"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("ai.provider", "AI_PROVIDER"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("ai.model", "AI_MODEL"); err != nil {
-		return nil, err
-	}
+	viper.AutomaticEnv()
+	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
+
+	// automatically bind all env vars based on struct tags
+	bindEnvs(Config{})
 
 	if err := viper.ReadInConfig(); err != nil {
 		if _, ok := err.(viper.ConfigFileNotFoundError); ok {
@@ -90,23 +51,67 @@ func New() (*Config, error) {
 	}
 
 	var config Config
-	if err := viper.Unmarshal(&config); err != nil {
+	err := viper.Unmarshal(&config, viper.DecodeHook(
+		mapstructure.ComposeDecodeHookFunc(
+			mapstructure.StringToTimeDurationHookFunc(),
+			StringToSliceHookFunc(),
+		),
+	))
+	if err != nil {
 		log.Fatalf("Unable to decode config: %v", err)
 		return nil, err
 	}
 
-	rawRecipientEmails := viper.GetString("app.recipient_emails_raw")
-	if rawRecipientEmails != "" {
-		parts := strings.Split(rawRecipientEmails, ",")
+	return &config, nil
+}
+
+func StringToSliceHookFunc() mapstructure.DecodeHookFunc {
+	return func(f reflect.Type, t reflect.Type, data any) (any, error) {
+		if f.Kind() != reflect.String || t.Kind() != reflect.Slice {
+			return data, nil
+		}
+
+		raw := data.(string)
+		if raw == "" {
+			return []string{}, nil
+		}
+
+		parts := strings.Split(raw, ",")
+		result := make([]string, 0, len(parts))
+
 		for _, p := range parts {
-			cleanEmail := strings.TrimSpace(p)
-			if cleanEmail != "" {
-				if cleanEmail != "" {
-					config.App.RecipientEmails = append(config.App.RecipientEmails, cleanEmail)
-				}
+			if trimmed := strings.TrimSpace(p); trimmed != "" {
+				result = append(result, trimmed)
 			}
 		}
+
+		return result, nil
+	}
+}
+
+func bindEnvs(iface any, parts ...string) {
+	ifv := reflect.ValueOf(iface)
+	ift := reflect.TypeOf(iface)
+
+	if ift.Kind() == reflect.Pointer {
+		ifv = ifv.Elem()
+		ift = ift.Elem()
 	}
 
-	return &config, nil
+	for i := 0; i < ift.NumField(); i++ {
+		v := ifv.Field(i)
+		t := ift.Field(i)
+		tv, ok := t.Tag.Lookup("mapstructure")
+		if !ok {
+			continue
+		}
+
+		keyPath := strings.Join(append(parts, tv), ".")
+
+		if v.Kind() == reflect.Struct {
+			bindEnvs(v.Interface(), append(parts, tv)...)
+		} else {
+			viper.BindEnv(keyPath)
+		}
+	}
 }

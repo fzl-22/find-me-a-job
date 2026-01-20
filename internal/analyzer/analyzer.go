@@ -7,7 +7,9 @@ import (
 	"find-me-a-job/pkg/job"
 	"fmt"
 	"log/slog"
+	"strings"
 	"sync"
+	"time"
 )
 
 type Client struct {
@@ -61,19 +63,30 @@ func (c *Client) Analyze(ctx context.Context, resume string, jobDescription stri
 	var lastErr error
 
 	for attempt := 1; attempt <= 3; attempt++ {
+		if attempt > 1 {
+			backoff := time.Duration(1<<attempt) * time.Second
+			slog.Info("AI service busy, applying backoff", "attempt", attempt, "wait_duration", backoff)
+
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-time.After(backoff):
+				// continue to next attempt
+			}
+		}
+
 		jsonString, err := c.aiClient.GenerateContent(ctx, prompt, &config)
 		if err != nil {
-			return nil, fmt.Errorf("failed to generate content: %w", err)
+			slog.Warn("AI generation failed", "attempt", attempt, "error", err)
+			lastErr = err
+			continue
 		}
+
+		jsonString = sanitizeJSON(jsonString)
 
 		var matchAnalysis JobMatchAnalysis
 		if err := json.Unmarshal([]byte(jsonString), &matchAnalysis); err != nil {
-			slog.Warn("Received malformed JSON from AI",
-				"attempt", attempt,
-				"max_retries", maxRetries,
-				"error", err,
-				"raw_response", jsonString,
-			)
+			slog.Warn("Received malformed JSON from AI", "attempt", attempt, "max_retries", maxRetries, "error", err, "raw_response", jsonString)
 			lastErr = err
 			continue
 		}
@@ -126,10 +139,18 @@ func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []job.Job
 
 	close(results)
 
-	var collected []AnalyzedJob
+	collected := make([]AnalyzedJob, 0, len(jobs))
 	for result := range results {
 		collected = append(collected, result)
 	}
 
 	return collected
+}
+
+func sanitizeJSON(input string) string {
+	input = strings.TrimSpace(input)
+	input = strings.TrimPrefix(input, "```json")
+	input = strings.TrimPrefix(input, "```")
+	input = strings.TrimSuffix(input, "```")
+	return input
 }
