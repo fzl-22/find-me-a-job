@@ -7,6 +7,7 @@ import (
 	"find-me-a-job/pkg/job"
 	"fmt"
 	"log/slog"
+	"strings"
 	"sync"
 )
 
@@ -65,6 +66,8 @@ func (c *Client) Analyze(ctx context.Context, resume string, jobDescription stri
 		if err != nil {
 			return nil, fmt.Errorf("failed to generate content: %w", err)
 		}
+
+		jsonString = sanitizeJSON(jsonString)
 
 		var matchAnalysis JobMatchAnalysis
 		if err := json.Unmarshal([]byte(jsonString), &matchAnalysis); err != nil {
@@ -132,4 +135,12 @@ func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []job.Job
 	}
 
 	return collected
+}
+
+func sanitizeJSON(input string) string {
+	input = strings.TrimSpace(input)
+	input = strings.TrimPrefix(input, "```json")
+	input = strings.TrimPrefix(input, "```")
+	input = strings.TrimSuffix(input, "```")
+	return input
 }
