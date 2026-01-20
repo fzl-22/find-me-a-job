@@ -35,6 +35,22 @@ func New() (*Config, error) {
 	viper.AutomaticEnv()
 	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 
+	_ = viper.BindEnv("app.name")
+	_ = viper.BindEnv("app.recipient_emails_raw", "APP_RECIPIENT_EMAILS")
+	_ = viper.BindEnv("app.timeout_seconds")
+	_ = viper.BindEnv("user.resume_content")
+	_ = viper.BindEnv("rapid_linkedin.api_base_url")
+	_ = viper.BindEnv("rapid_linkedin.api_host")
+	_ = viper.BindEnv("rapid_linkedin.api_key")
+	_ = viper.BindEnv("rapid_linkedin.mock_file_path")
+	_ = viper.BindEnv("mailer.host")
+	_ = viper.BindEnv("mailer.port")
+	_ = viper.BindEnv("mailer.username")
+	_ = viper.BindEnv("mailer.password")
+	_ = viper.BindEnv("mailer.from")
+	_ = viper.BindEnv("ai.provider")
+	_ = viper.BindEnv("ai.model")
+
 	// if err := viper.BindEnv("app.name", "APP_NAME"); err != nil {
 	// 	return nil, err
 	// }
