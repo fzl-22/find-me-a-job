@@ -72,7 +72,7 @@ func StringToSliceHookFunc() mapstructure.DecodeHookFunc {
 		}
 
 		raw := data.(string)
-		if raw != "" {
+		if raw == "" {
 			return []string{}, nil
 		}
 
