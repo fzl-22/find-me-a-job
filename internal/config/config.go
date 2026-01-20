@@ -5,8 +5,10 @@ import (
 	"find-me-a-job/pkg/ai"
 	"find-me-a-job/pkg/mailer"
 	"log"
+	"reflect"
 	"strings"
 
+	"github.com/go-viper/mapstructure/v2"
 	"github.com/spf13/viper"
 )
 
@@ -32,24 +34,27 @@ func New() (*Config, error) {
 	viper.SetConfigName(".env")
 	viper.SetConfigType("env")
 	viper.AddConfigPath(".")
+
 	viper.AutomaticEnv()
 	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 
-	_ = viper.BindEnv("app.name")
-	_ = viper.BindEnv("app.recipient_emails")
-	_ = viper.BindEnv("app.timeout_seconds")
-	_ = viper.BindEnv("user.resume_content")
-	_ = viper.BindEnv("rapid_linkedin.api_base_url")
-	_ = viper.BindEnv("rapid_linkedin.api_host")
-	_ = viper.BindEnv("rapid_linkedin.api_key")
-	_ = viper.BindEnv("rapid_linkedin.mock_file_path")
-	_ = viper.BindEnv("mailer.host")
-	_ = viper.BindEnv("mailer.port")
-	_ = viper.BindEnv("mailer.username")
-	_ = viper.BindEnv("mailer.password")
-	_ = viper.BindEnv("mailer.from")
-	_ = viper.BindEnv("ai.provider")
-	_ = viper.BindEnv("ai.model")
+	bindEnvs(Config{})
+
+	// _ = viper.BindEnv("app.name")
+	// _ = viper.BindEnv("app.recipient_emails")
+	// _ = viper.BindEnv("app.timeout_seconds")
+	// _ = viper.BindEnv("user.resume_content")
+	// _ = viper.BindEnv("rapid_linkedin.api_base_url")
+	// _ = viper.BindEnv("rapid_linkedin.api_host")
+	// _ = viper.BindEnv("rapid_linkedin.api_key")
+	// _ = viper.BindEnv("rapid_linkedin.mock_file_path")
+	// _ = viper.BindEnv("mailer.host")
+	// _ = viper.BindEnv("mailer.port")
+	// _ = viper.BindEnv("mailer.username")
+	// _ = viper.BindEnv("mailer.password")
+	// _ = viper.BindEnv("mailer.from")
+	// _ = viper.BindEnv("ai.provider")
+	// _ = viper.BindEnv("ai.model")
 
 	// if err := viper.BindEnv("app.name", "APP_NAME"); err != nil {
 	// 	return nil, err
@@ -107,23 +112,67 @@ func New() (*Config, error) {
 	}
 
 	var config Config
-	if err := viper.Unmarshal(&config); err != nil {
+	err := viper.Unmarshal(&config, viper.DecodeHook(
+		mapstructure.ComposeDecodeHookFunc(
+			mapstructure.StringToTimeDurationHookFunc(),
+			StringToSliceHookFunc(),
+		),
+	))
+	if err != nil {
 		log.Fatalf("Unable to decode config: %v", err)
 		return nil, err
 	}
 
-	rawRecipientEmails := viper.GetString("app.recipient_emails")
-	if rawRecipientEmails != "" {
-		parts := strings.Split(rawRecipientEmails, ",")
+	return &config, nil
+}
+
+func StringToSliceHookFunc() mapstructure.DecodeHookFunc {
+	return func(f reflect.Type, t reflect.Type, data interface{}) (interface{}, error) {
+		if f.Kind() != reflect.String || t.Kind() != reflect.Slice {
+			return data, nil
+		}
+
+		raw := data.(string)
+		if raw != "" {
+			return []string{}, nil
+		}
+
+		parts := strings.Split(raw, ",")
+		result := make([]string, 0, len(parts))
+
 		for _, p := range parts {
-			cleanEmail := strings.TrimSpace(p)
-			if cleanEmail != "" {
-				if cleanEmail != "" {
-					config.App.RecipientEmails = append(config.App.RecipientEmails, cleanEmail)
-				}
+			if trimmed := strings.TrimSpace(p); trimmed != "" {
+				result = append(result, trimmed)
 			}
 		}
+
+		return result, nil
+	}
+}
+
+func bindEnvs(iface interface{}, parts ...string) {
+	ifv := reflect.ValueOf(iface)
+	ift := reflect.TypeOf(iface)
+
+	if ift.Kind() == reflect.Pointer {
+		ifv = ifv.Elem()
+		ift = ift.Elem()
 	}
 
-	return &config, nil
+	for i := 0; i < ift.NumField(); i++ {
+		v := ifv.Field(i)
+		t := ift.Field(i)
+		tv, ok := t.Tag.Lookup("mapstructure")
+		if !ok {
+			continue
+		}
+
+		keyPath := strings.Join(append(parts, tv), ".")
+
+		if v.Kind() == reflect.Struct {
+			bindEnvs(v.Interface(), append(parts, tv)...)
+		} else {
+			viper.BindEnv(keyPath)
+		}
+	}
 }
