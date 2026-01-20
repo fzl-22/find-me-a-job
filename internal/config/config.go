@@ -33,52 +33,53 @@ func New() (*Config, error) {
 	viper.SetConfigType("env")
 	viper.AddConfigPath(".")
 	viper.AutomaticEnv()
+	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 
-	if err := viper.BindEnv("app.name", "APP_NAME"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("app.recipient_emails_raw", "APP_RECIPIENT_EMAILS"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("app.timeout_seconds", "APP_TIMEOUT_SECONDS"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("user.resume_content", "USER_RESUME_CONTENT"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("rapid_linkedin.api_base_url", "RAPID_LINKEDIN_API_BASE_URL"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("rapid_linkedin.api_host", "RAPID_LINKEDIN_API_HOST"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("rapid_linkedin.api_key", "RAPID_LINKEDIN_API_KEY"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("rapid_linkedin.mock_file_path", "RAPID_LINKEDIN_MOCK_FILE_PATH"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("mailer.host", "MAILER_HOST"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("mailer.port", "MAILER_PORT"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("mailer.username", "MAILER_USERNAME"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("mailer.password", "MAILER_PASSWORD"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("mailer.from", "MAILER_FROM"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("ai.provider", "AI_PROVIDER"); err != nil {
-		return nil, err
-	}
-	if err := viper.BindEnv("ai.model", "AI_MODEL"); err != nil {
-		return nil, err
-	}
+	// if err := viper.BindEnv("app.name", "APP_NAME"); err != nil {
+	// 	return nil, err
+	// }
+	// if err := viper.BindEnv("app.recipient_emails_raw", "APP_RECIPIENT_EMAILS"); err != nil {
+	// 	return nil, err
+	// }
+	// if err := viper.BindEnv("app.timeout_seconds", "APP_TIMEOUT_SECONDS"); err != nil {
+	// 	return nil, err
+	// }
+	// if err := viper.BindEnv("user.resume_content", "USER_RESUME_CONTENT"); err != nil {
+	// 	return nil, err
+	// }
+	// if err := viper.BindEnv("rapid_linkedin.api_base_url", "RAPID_LINKEDIN_API_BASE_URL"); err != nil {
+	// 	return nil, err
+	// }
+	// if err := viper.BindEnv("rapid_linkedin.api_host", "RAPID_LINKEDIN_API_HOST"); err != nil {
+	// 	return nil, err
+	// }
+	// if err := viper.BindEnv("rapid_linkedin.api_key", "RAPID_LINKEDIN_API_KEY"); err != nil {
+	// 	return nil, err
+	// }
+	// if err := viper.BindEnv("rapid_linkedin.mock_file_path", "RAPID_LINKEDIN_MOCK_FILE_PATH"); err != nil {
+	// 	return nil, err
+	// }
+	// if err := viper.BindEnv("mailer.host", "MAILER_HOST"); err != nil {
+	// 	return nil, err
+	// }
+	// if err := viper.BindEnv("mailer.port", "MAILER_PORT"); err != nil {
+	// 	return nil, err
+	// }
+	// if err := viper.BindEnv("mailer.username", "MAILER_USERNAME"); err != nil {
+	// 	return nil, err
+	// }
+	// if err := viper.BindEnv("mailer.password", "MAILER_PASSWORD"); err != nil {
+	// 	return nil, err
+	// }
+	// if err := viper.BindEnv("mailer.from", "MAILER_FROM"); err != nil {
+	// 	return nil, err
+	// }
+	// if err := viper.BindEnv("ai.provider", "AI_PROVIDER"); err != nil {
+	// 	return nil, err
+	// }
+	// if err := viper.BindEnv("ai.model", "AI_MODEL"); err != nil {
+	// 	return nil, err
+	// }
 
 	if err := viper.ReadInConfig(); err != nil {
 		if _, ok := err.(viper.ConfigFileNotFoundError); ok {
