@@ -30,8 +30,6 @@ func main() {
 		os.Exit(1)
 	}
 
-	fmt.Println("config: ", cfg)
-
 	timeout := time.Duration(cfg.App.TimeoutSeconds) * time.Second
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
