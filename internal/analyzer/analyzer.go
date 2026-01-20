@@ -129,7 +129,7 @@ func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []job.Job
 
 	close(results)
 
-	var collected []AnalyzedJob
+	collected := make([]AnalyzedJob, 0, len(jobs))
 	for result := range results {
 		collected = append(collected, result)
 	}
