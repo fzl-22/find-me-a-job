@@ -36,7 +36,7 @@ func New() (*Config, error) {
 	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 
 	_ = viper.BindEnv("app.name")
-	_ = viper.BindEnv("app.recipient_emails_raw", "APP_RECIPIENT_EMAILS")
+	_ = viper.BindEnv("app.recipient_emails")
 	_ = viper.BindEnv("app.timeout_seconds")
 	_ = viper.BindEnv("user.resume_content")
 	_ = viper.BindEnv("rapid_linkedin.api_base_url")
@@ -112,7 +112,7 @@ func New() (*Config, error) {
 		return nil, err
 	}
 
-	rawRecipientEmails := viper.GetString("app.recipient_emails_raw")
+	rawRecipientEmails := viper.GetString("app.recipient_emails")
 	if rawRecipientEmails != "" {
 		parts := strings.Split(rawRecipientEmails, ",")
 		for _, p := range parts {
