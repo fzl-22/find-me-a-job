@@ -97,7 +97,7 @@ func (app *Application) Run(ctx context.Context, flags Flags) error {
 
 	slog.Info("Jobs analyzed successfully", "count", len(batchAnalysisResult))
 
-	timestamp := time.Now().Format("20060102_150405")
+	timestamp := time.Now().Format("2006-01-02 15:04:05")
 	filename := fmt.Sprintf("jobs_%s.csv", timestamp)
 	headers := []string{"ID", "Match Score", "Match Reason", "Matching Skills", "Missing Skills", "Date Posted", "Title", "Company", "Industry", "Salary", "Remote", "Location", "Seniority", "Employment Type", "Description", "URL", "External Apply URL"}
 
