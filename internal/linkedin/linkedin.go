@@ -2,7 +2,6 @@ package linkedin
 
 import (
 	"encoding/json"
-	"find-me-a-job/pkg/job"
 	"fmt"
 	"io"
 	"net/http"
@@ -11,6 +10,10 @@ import (
 	"strconv"
 	"time"
 )
+
+type JobSearcher interface {
+	FindJobs(opts SearchOptions) ([]JobPosting, error)
+}
 
 type RapidLinkedinConfig struct {
 	ApiBaseURL   string `mapstructure:"api_base_url"`
@@ -40,7 +43,7 @@ func NewClient(config RapidLinkedinConfig, timeout time.Duration) *Client {
 	}
 }
 
-func (c *Client) FindJobs(opts job.SearchOptions) ([]job.JobPosting, error) {
+func (c *Client) FindJobs(opts SearchOptions) ([]JobPosting, error) {
 	if c.config.MockFilePath != "" {
 		return c.mockFindJobs(opts)
 	}
@@ -78,7 +81,7 @@ func (c *Client) FindJobs(opts job.SearchOptions) ([]job.JobPosting, error) {
 		return nil, fmt.Errorf("api request failed (status %d): %s", res.StatusCode, string(bodyBytes))
 	}
 
-	var jobs []job.JobPosting
+	var jobs []JobPosting
 	if err := json.NewDecoder(res.Body).Decode(&jobs); err != nil {
 		return nil, fmt.Errorf("failed to decode json: %w", err)
 	}
@@ -86,7 +89,7 @@ func (c *Client) FindJobs(opts job.SearchOptions) ([]job.JobPosting, error) {
 	return jobs, nil
 }
 
-func (c *Client) mockFindJobs(opts job.SearchOptions) ([]job.JobPosting, error) {
+func (c *Client) mockFindJobs(opts SearchOptions) ([]JobPosting, error) {
 	fmt.Printf("MOCK MODE: Loading jobs from %s with %v options\n", c.config.MockFilePath, opts)
 
 	file, err := os.Open(c.config.MockFilePath)
@@ -95,7 +98,7 @@ func (c *Client) mockFindJobs(opts job.SearchOptions) ([]job.JobPosting, error) 
 	}
 	defer file.Close()
 
-	var jobs []job.JobPosting
+	var jobs []JobPosting
 	if err := json.NewDecoder(file).Decode(&jobs); err != nil {
 		return nil, fmt.Errorf("failed to decode mock json: %w", err)
 	}
@@ -105,7 +108,7 @@ func (c *Client) mockFindJobs(opts job.SearchOptions) ([]job.JobPosting, error) 
 	return jobs, nil
 }
 
-func (c *Client) buildURL(opts job.SearchOptions) (string, error) {
+func (c *Client) buildURL(opts SearchOptions) (string, error) {
 	u := url.URL{
 		Scheme: "https",
 		Host:   c.config.ApiHost,

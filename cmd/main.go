@@ -8,7 +8,6 @@ import (
 	"find-me-a-job/internal/linkedin"
 	"find-me-a-job/pkg/ai"
 	"find-me-a-job/pkg/exporter"
-	"find-me-a-job/pkg/job"
 	"find-me-a-job/pkg/mailer"
 	"flag"
 	"fmt"
@@ -72,7 +71,7 @@ func main() {
 }
 
 type Application struct {
-	JobSearcher job.Searcher
+	JobSearcher linkedin.JobSearcher
 	Analyzer    *analyzer.Client
 	Mailer      *mailer.Client
 	Config      *config.Config
@@ -117,7 +116,7 @@ func (app *Application) Run(ctx context.Context, flags Flags) error {
 }
 
 type Flags struct {
-	searchOpts  job.SearchOptions
+	searchOpts  linkedin.SearchOptions
 	concurrency int
 }
 
