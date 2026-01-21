@@ -7,10 +7,13 @@ import (
 	"find-me-a-job/pkg/job"
 	"fmt"
 	"log/slog"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
 )
+
+var jsonExtractor = regexp.MustCompile(`(?s)\{.*\}`)
 
 type Client struct {
 	aiClient ai.Client
@@ -148,9 +151,8 @@ func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []job.Job
 }
 
 func sanitizeJSON(input string) string {
-	input = strings.TrimSpace(input)
-	input = strings.TrimPrefix(input, "```json")
-	input = strings.TrimPrefix(input, "```")
-	input = strings.TrimSuffix(input, "```")
-	return input
+	if match := jsonExtractor.FindString(input); match != "" {
+		return match
+	}
+	return strings.TrimSpace(input)
 }
