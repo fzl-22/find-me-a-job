@@ -3,8 +3,8 @@ package analyzer
 import (
 	"context"
 	"encoding/json"
+	"find-me-a-job/internal/linkedin"
 	"find-me-a-job/pkg/ai"
-	"find-me-a-job/pkg/job"
 	"fmt"
 	"log/slog"
 	"regexp"
@@ -98,7 +98,7 @@ func (c *Client) Analyze(ctx context.Context, resume string, jobDescription stri
 	return nil, fmt.Errorf("analysis failed after %d attempts: %w", maxRetries, lastErr)
 }
 
-func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []job.JobPosting, concurrency int) []AnalyzedJob {
+func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []linkedin.JobPosting, concurrency int) []AnalyzedJob {
 	if concurrency <= 0 {
 		concurrency = 10
 	}
@@ -116,7 +116,7 @@ func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []job.Job
 		wg.Add(1)
 		sem <- struct{}{}
 
-		go func(job job.JobPosting) {
+		go func(job linkedin.JobPosting) {
 			defer wg.Done()
 			defer func() { <-sem }()
 
