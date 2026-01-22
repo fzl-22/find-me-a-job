@@ -143,7 +143,6 @@ To enable the workflow, you need to set up the following repository secrets and 
 - `RAPID_LINKEDIN_API_KEY`: Your RapidAPI LinkedIn API key.
 - `MAILER_PASSWORD`: Your email app password.
 - `GEMINI_API_KEY`: Your Google Gemini API Key.
-- `DOCKERHUB_TOKEN`: Your DockerHub token.
 
 ### Variables
 
@@ -152,7 +151,6 @@ To enable the workflow, you need to set up the following repository secrets and 
 - `USER_RESUME_CONTENT`: (Required) The raw text content of your resume for AI analysis.
 - `AI_PROVIDER`: Set to gemini.
 - `AI_MODEL`: Set to your desired model (e.g., gemini-1.5-flash).
-- `DOCKERHUB_USERNAME`: Your DockerHub username.
 - `MAILER_HOST`: Your email host.
 - `MAILER_PORT`: Your email port.
 - `MAILER_USERNAME`: Your email username.
