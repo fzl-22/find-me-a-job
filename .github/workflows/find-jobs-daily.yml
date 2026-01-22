@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: setup
     env:
-      DOCKER_IMAGE: ghcr.io/${{ github.event.repository.owner }}/${{ github.event.repository.name }}-${{ github.ref_name }}:latest
+      DOCKER_IMAGE: ghcr.io/${{ github.repository_owner }}/${{ github.event.repository.name }}-${{ github.ref_name }}:latest
       RAPID_LINKEDIN_MOCK_FILE_PATH: ${{ needs.setup.outputs.RAPID_LINKEDIN_MOCK_FILE_PATH }}
       USER_RESUME_CONTENT: ${{ vars.USER_RESUME_CONTENT }} # prevent unexpected multi-line shell execution
     steps:

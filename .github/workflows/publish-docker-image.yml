@@ -22,7 +22,7 @@ jobs:
         uses: docker/login-action@v3
         with:
           registry: ${{ env.CONTAINER_REGISTRY }}
-          username: ${{ github.event.repository.owner }}
+          username: ${{ github.repository_owner }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up QEMU
@@ -39,5 +39,5 @@ jobs:
           push: true
           target: final 
           tags: |
-            ${{ env.CONTAINER_REGISTRY }}/${{ github.event.repository.owner }}/${{ github.event.repository.name }}-${{ github.ref_name }}:latest
-            ${{ env.CONTAINER_REGISTRY }}/${{ github.event.repository.owner }}/${{ github.event.repository.name }}-${{ github.ref_name }}:${{ github.sha }}
+            ${{ env.CONTAINER_REGISTRY }}/${{ github.repository_owner }}/${{ github.event.repository.name }}-${{ github.ref_name }}:latest
+            ${{ env.CONTAINER_REGISTRY }}/${{ github.repository_owner }}/${{ github.event.repository.name }}-${{ github.ref_name }}:${{ github.sha }}
