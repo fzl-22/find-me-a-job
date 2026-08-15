@@ -1,7 +1,6 @@
-package analyzer
+package domain
 
-import "find-me-a-job/internal/linkedin"
-
+// JobMatchAnalysis is the AI-produced assessment of a job against a resume.
 type JobMatchAnalysis struct {
 	MatchScore     int      `json:"match_score"`
 	MatchReason    string   `json:"match_reason"`
@@ -9,7 +8,8 @@ type JobMatchAnalysis struct {
 	MissingSkills  []string `json:"missing_skills"`
 }
 
+// AnalyzedJob pairs a job with its match analysis.
 type AnalyzedJob struct {
-	linkedin.JobPosting
+	Job
 	Analysis JobMatchAnalysis
 }

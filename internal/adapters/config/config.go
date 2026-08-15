@@ -1,9 +1,8 @@
 package config
 
 import (
-	"find-me-a-job/internal/linkedin"
-	"find-me-a-job/pkg/ai"
-	"find-me-a-job/pkg/mailer"
+	"find-me-a-job/internal/adapters/linkedin"
+	"find-me-a-job/internal/adapters/smtp"
 	"log"
 	"reflect"
 	"strings"
@@ -16,8 +15,8 @@ type Config struct {
 	App           AppConfig                    `mapstructure:"app"`
 	User          UserConfig                   `mapstructure:"user"`
 	RapidLinkedin linkedin.RapidLinkedinConfig `mapstructure:"rapid_linkedin"`
-	Mailer        mailer.Config                `mapstructure:"mailer"`
-	AI            ai.Config                    `mapstructure:"ai"`
+	Mailer        smtp.Config                  `mapstructure:"mailer"`
+	AI            AIConfig                     `mapstructure:"ai"`
 }
 
 type AppConfig struct {
@@ -28,6 +27,11 @@ type AppConfig struct {
 
 type UserConfig struct {
 	ResumeContent string `mapstructure:"resume_content"`
+}
+
+type AIConfig struct {
+	Provider string `mapstructure:"provider"`
+	Model    string `mapstructure:"model"`
 }
 
 func New() (*Config, error) {

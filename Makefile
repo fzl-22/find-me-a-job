@@ -5,10 +5,10 @@ build:
 	@CGO_ENABLED=0 go build \
 		-ldflags "-s -w" \
 		-o bin/find-me-a-job \
-		./cmd/main.go
+		./cmd/find-me-a-job
 
 run:
 	@[ -f .env ] && export $$(cat .env | xargs); \
-	go run cmd/main.go $(ARGS)
+	go run ./cmd/find-me-a-job $(ARGS)
 
 .PHONY: install build run
