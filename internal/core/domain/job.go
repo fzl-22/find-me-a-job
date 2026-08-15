@@ -1,7 +1,8 @@
-package linkedin
+package domain
 
 import "fmt"
 
+// SearchOptions holds the criteria used to query a job source.
 type SearchOptions struct {
 	AdvancedTitleFilter     string
 	LocationFilter          string
@@ -14,9 +15,10 @@ type SearchOptions struct {
 	Offset                  int
 }
 
-type JobPosting struct {
+// Job is the provider-agnostic representation of a job posting.
+type Job struct {
 	ID               string   `json:"id"`
-	DatePosted       string   `json:"date_posted"` // Keep as string for safety, parse to time.Time in logic
+	DatePosted       string   `json:"date_posted"`
 	DateCreated      string   `json:"date_created"`
 	DateValidThrough string   `json:"date_validthrough"`
 	Title            string   `json:"title"`
@@ -42,10 +44,7 @@ type JobPosting struct {
 	TimezonesDerived []string `json:"timezones_derived"`
 	RemoteDerived    bool     `json:"remote_derived"`
 
-	// Organization Details
-	LinkedinOrgDetails OrgDetails `json:"-"` // This field handles the flattened linkedin_org_* fields via custom unmarshal or just listing them below
-
-	// Flattened Organization Fields (Mapped directly for simplicity)
+	// Organization details
 	LinkedinOrgName      string `json:"linkedin_org_name"`
 	LinkedinOrgEmployees int    `json:"linkedin_org_employees"`
 	LinkedinOrgURL       string `json:"linkedin_org_url"`
@@ -54,7 +53,7 @@ type JobPosting struct {
 	LinkedinOrgDesc      string `json:"linkedin_org_description"`
 }
 
-// LocationRaw handles the specific coordinate and address structure
+// LocationRaw handles the specific coordinate and address structure.
 type LocationRaw struct {
 	Type      string  `json:"@type"`
 	Latitude  float64 `json:"latitude"`
@@ -62,7 +61,7 @@ type LocationRaw struct {
 	Address   Address `json:"address"`
 }
 
-// Address breakdown
+// Address breakdown.
 type Address struct {
 	Type            string `json:"@type"`
 	AddressCountry  string `json:"addressCountry"`
@@ -70,14 +69,14 @@ type Address struct {
 	AddressRegion   string `json:"addressRegion"`   // e.g. CA
 }
 
-// SalaryRaw handles the monetary structure
+// SalaryRaw handles the monetary structure.
 type SalaryRaw struct {
 	Type     string      `json:"@type"`
 	Currency string      `json:"currency"`
 	Value    SalaryValue `json:"value"`
 }
 
-// SalaryValue handles the min/max values
+// SalaryValue handles the min/max values.
 type SalaryValue struct {
 	Type     string  `json:"@type"`
 	MinValue float64 `json:"minValue"`
@@ -85,21 +84,8 @@ type SalaryValue struct {
 	UnitText string  `json:"unitText"` // e.g. YEAR
 }
 
-// OrgDetails represents the organization's linkedin profile details
-type OrgDetails struct {
-	Employees   int      `json:"linkedin_org_employees"`
-	URL         string   `json:"linkedin_org_url"`
-	Size        string   `json:"linkedin_org_size"` // e.g. "501-1,000 employees"
-	Slogan      string   `json:"linkedin_org_slogan"`
-	Industry    string   `json:"linkedin_org_industry"`
-	Description string   `json:"linkedin_org_description"`
-	Type        string   `json:"linkedin_org_type"` // e.g. "Privately Held"
-	Specialties []string `json:"linkedin_org_specialties"`
-	Slug        string   `json:"linkedin_org_slug"`
-}
-
-// Get formatted salary range
-func (j JobPosting) GetSalaryRange() string {
+// GetSalaryRange returns a formatted salary range string.
+func (j Job) GetSalaryRange() string {
 	if j.SalaryRaw == nil {
 		return "N/A"
 	}

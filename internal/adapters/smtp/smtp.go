@@ -1,14 +1,16 @@
-package mailer
+package smtp
 
 import (
 	"context"
 	"crypto/tls"
+	"find-me-a-job/internal/core/ports"
 	"fmt"
 	"time"
 
 	"github.com/wneessen/go-mail"
 )
 
+// Config holds the SMTP connection settings.
 type Config struct {
 	Host     string `mapstructure:"host"`
 	Port     int    `mapstructure:"port"`
@@ -17,17 +19,10 @@ type Config struct {
 	From     string `mapstructure:"from"`
 }
 
+// Client implements ports.Notifier using SMTP.
 type Client struct {
 	config Config
 	client *mail.Client
-}
-
-type Message struct {
-	To          []string
-	Subject     string
-	Body        string
-	Attachments []string
-	IsHTML      bool
 }
 
 func NewClient(config Config) (*Client, error) {
@@ -49,17 +44,7 @@ func NewClient(config Config) (*Client, error) {
 	}, nil
 }
 
-func (c *Client) NewMessage(to []string, subject string, body string, attachments []string, isHTML bool) Message {
-	return Message{
-		To:          to,
-		Subject:     subject,
-		Body:        body,
-		Attachments: attachments,
-		IsHTML:      isHTML,
-	}
-}
-
-func (c *Client) Send(ctx context.Context, msg Message) error {
+func (c *Client) Send(ctx context.Context, msg ports.Message) error {
 	m := mail.NewMsg()
 	if err := m.From(c.config.Username); err != nil {
 		return fmt.Errorf("failed to set from address: %w", err)

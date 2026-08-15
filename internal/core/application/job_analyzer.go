@@ -1,10 +1,10 @@
-package analyzer
+package application
 
 import (
 	"context"
 	"encoding/json"
-	"find-me-a-job/internal/linkedin"
-	"find-me-a-job/pkg/ai"
+	"find-me-a-job/internal/core/domain"
+	"find-me-a-job/internal/core/ports"
 	"fmt"
 	"log/slog"
 	"regexp"
@@ -15,21 +15,20 @@ import (
 
 var jsonExtractor = regexp.MustCompile(`(?s)\{.*\}`)
 
-type Client struct {
-	aiClient ai.Client
+// JobAnalyzer uses an AI client to score jobs against a resume.
+type JobAnalyzer struct {
+	aiClient ports.AIClient
 }
 
-func NewClient(aiClient *ai.Client) *Client {
-	return &Client{
-		aiClient: *aiClient,
-	}
+func NewJobAnalyzer(aiClient ports.AIClient) *JobAnalyzer {
+	return &JobAnalyzer{aiClient: aiClient}
 }
 
-func (c *Client) Analyze(ctx context.Context, resume string, jobDescription string) (*JobMatchAnalysis, error) {
+func (c *JobAnalyzer) Analyze(ctx context.Context, resume string, jobDescription string) (*domain.JobMatchAnalysis, error) {
 	prompt := c.BuildJobMatchPrompt(resume, jobDescription)
 
 	temp := float32(0.2)
-	config := ai.GenerateContentConfig{
+	config := ports.GenerateContentConfig{
 		Temperature:      &temp,
 		ResponseMIMEType: "application/json",
 		ResponseJsonSchema: map[string]any{
@@ -65,7 +64,7 @@ func (c *Client) Analyze(ctx context.Context, resume string, jobDescription stri
 	const maxRetries = 3
 	var lastErr error
 
-	for attempt := 1; attempt <= 3; attempt++ {
+	for attempt := 1; attempt <= maxRetries; attempt++ {
 		if attempt > 1 {
 			backoff := time.Duration(1<<attempt) * time.Second
 			slog.Info("AI service busy, applying backoff", "attempt", attempt, "wait_duration", backoff)
@@ -87,7 +86,7 @@ func (c *Client) Analyze(ctx context.Context, resume string, jobDescription stri
 
 		jsonString = sanitizeJSON(jsonString)
 
-		var matchAnalysis JobMatchAnalysis
+		var matchAnalysis domain.JobMatchAnalysis
 		if err := json.Unmarshal([]byte(jsonString), &matchAnalysis); err != nil {
 			slog.Warn("Received malformed JSON from AI", "attempt", attempt, "max_retries", maxRetries, "error", err, "raw_response", jsonString)
 			lastErr = err
@@ -98,7 +97,7 @@ func (c *Client) Analyze(ctx context.Context, resume string, jobDescription stri
 	return nil, fmt.Errorf("analysis failed after %d attempts: %w", maxRetries, lastErr)
 }
 
-func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []linkedin.JobPosting, concurrency int) []AnalyzedJob {
+func (c *JobAnalyzer) BatchAnalyze(ctx context.Context, resume string, jobs []domain.Job, concurrency int) []domain.AnalyzedJob {
 	if concurrency <= 0 {
 		concurrency = 10
 	}
@@ -106,7 +105,7 @@ func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []linkedi
 	var wg sync.WaitGroup
 	sem := make(chan struct{}, concurrency)
 
-	results := make(chan AnalyzedJob, len(jobs))
+	results := make(chan domain.AnalyzedJob, len(jobs))
 	for _, j := range jobs {
 		if ctx.Err() != nil {
 			slog.Warn("Context cancelled, stopping batch analysis")
@@ -116,14 +115,14 @@ func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []linkedi
 		wg.Add(1)
 		sem <- struct{}{}
 
-		go func(job linkedin.JobPosting) {
+		go func(job domain.Job) {
 			defer wg.Done()
 			defer func() { <-sem }()
 
 			analysis, err := c.Analyze(ctx, resume, job.DescriptionText)
 			if err != nil {
 				slog.Warn("Failed to analyze job match", "job_id", job.ID, "error", err)
-				analysis = &JobMatchAnalysis{
+				analysis = &domain.JobMatchAnalysis{
 					MatchScore:  0,
 					MatchReason: fmt.Sprintf("Failed to analyze job match: %v", err),
 				}
@@ -131,9 +130,9 @@ func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []linkedi
 
 			slog.Info("Job analysis completed", "job_id", job.ID, "match_score", analysis.MatchScore, "match_reason", analysis.MatchReason, "matching_skills", analysis.MatchingSkills, "missing_skills", analysis.MissingSkills)
 
-			results <- AnalyzedJob{
-				JobPosting: job,
-				Analysis:   *analysis,
+			results <- domain.AnalyzedJob{
+				Job:      job,
+				Analysis: *analysis,
 			}
 		}(j)
 	}
@@ -142,12 +141,55 @@ func (c *Client) BatchAnalyze(ctx context.Context, resume string, jobs []linkedi
 
 	close(results)
 
-	collected := make([]AnalyzedJob, 0, len(jobs))
+	collected := make([]domain.AnalyzedJob, 0, len(jobs))
 	for result := range results {
 		collected = append(collected, result)
 	}
 
 	return collected
+}
+
+func (c *JobAnalyzer) BuildJobMatchPrompt(resumeContent string, jobDescription string) string {
+	template := `
+	Role: You are an expert Technical Recruiter and Engineering Manager at a top-tier tech company. You are known for being strict but fair.
+
+	Task: Evaluate the compatibility of a Candidate's Resume against a Job Description.
+
+	Input Data:
+	1. Candidate Resume:
+	"""
+	{{RESUME_CONTENT}}
+	"""
+
+	2. Job Description:
+	"""
+	{{JOB_DESCRIPTION}}
+	"""
+
+	Instructions:
+	1. Analyze the Tech Stack match (Languages, Frameworks, Tools).
+	2. Analyze the Experience Level match (Years of experience, Seniority).
+	3. Analyze the Domain Knowledge match (Industry, specific problems solved).
+	4. Ignore generic soft skills unless they are critical to the specific role (e.g., "Team Lead").
+	5. Provide a Match Score from 0 to 100.
+		- 0-50: Not a fit (Missing core skills or experience).
+		- 51-75: Potential fit (Has most core skills, might lack specific domain exp).
+		- 76-89: Strong fit (Matches almost all requirements).
+		- 90-100: Perfect fit (Unicorn candidate).
+
+	Output Format:
+	You MUST output ONLY valid JSON with no additional text or markdown formatting. The JSON structure is:
+	{
+		"match_score": <number>,
+		"match_reason": "<string: A concise 2-3 sentence explanation of the score>",
+		"matching_skills": ["<string>", "<string>"],
+		"missing_skills": ["<string>", "<string>"]
+	}`
+
+	p := strings.Replace(template, "{{RESUME_CONTENT}}", resumeContent, 1)
+	p = strings.Replace(p, "{{JOB_DESCRIPTION}}", jobDescription, 1)
+
+	return p
 }
 
 func sanitizeJSON(input string) string {

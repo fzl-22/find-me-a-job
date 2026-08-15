@@ -2,12 +2,13 @@ package gemini
 
 import (
 	"context"
-	"find-me-a-job/pkg/ai"
+	"find-me-a-job/internal/core/ports"
 	"fmt"
 
 	"google.golang.org/genai"
 )
 
+// Client implements ports.AIClient using Google Gemini.
 type Client struct {
 	client *genai.Client
 	model  string
@@ -25,7 +26,7 @@ func NewClient(ctx context.Context, model string) (*Client, error) {
 	}, nil
 }
 
-func (c *Client) GenerateContent(ctx context.Context, prompt string, config *ai.GenerateContentConfig) (string, error) {
+func (c *Client) GenerateContent(ctx context.Context, prompt string, config *ports.GenerateContentConfig) (string, error) {
 	var genaiConfig *genai.GenerateContentConfig
 	if config != nil {
 		genaiConfig = &genai.GenerateContentConfig{
