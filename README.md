@@ -14,8 +14,8 @@ I built this project to automate the tedious process of searching for jobs on Li
   - **Schema Mode:** Utilizes Gemini's Structured Outputs to enforce a strict JSON schema for machine-readable results.
 - **Advanced Filtering:** Filters jobs based on title, location, description, job type, experience level, and work arrangement.
 - **Concurrent Processing:** Uses efficient concurrency to analyze multiple jobs simultaneously.
-- **CSV Export:** Exports the filtered and analyzed job postings to a CSV file.
-- **Email Notifications:** Sends email notifications with the CSV report attached.
+- **Email Notifications:** Sends job search results directly in the HTML email body (no CSV attachment).
+- **Optional AI Analysis:** Controlled by `AI_ENABLED` (default `false`); when disabled, AI analysis is skipped and AI columns are omitted from the email.
 - **Dockerized:** Ready to run as a scheduled task or in CI/CD pipelines.
 - **GitHub Actions Integration:** Includes a pre-configured CI/CD workflow (`.github/workflows/find-jobs-daily.yml`) to automate the daily job search.
 
@@ -148,7 +148,8 @@ To enable the workflow, you need to set up the following repository secrets and 
 
 - `APP_RECIPIENT_EMAILS`: A comma-separated list of recipient email addresses.
 - `APP_TIMEOUT_SECONDS`: The maximum duration (in seconds) the application is allowed to run before timing out. Defaults to 60 seconds if not set.
-- `USER_RESUME_CONTENT`: (Required) The raw text content of your resume for AI analysis.
+- `USER_RESUME_CONTENT`: (Required if `AI_ENABLED=true`) The raw text content of your resume for AI analysis.
+- `AI_ENABLED`: Set to `true` to enable AI resume matching (defaults to `false`).
 - `AI_PROVIDER`: Set to gemini.
 - `AI_MODEL`: Set to your desired model (e.g., gemini-1.5-flash).
 - `MAILER_HOST`: Your email host.

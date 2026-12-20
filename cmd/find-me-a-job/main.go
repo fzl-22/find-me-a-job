@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"find-me-a-job/internal/adapters/config"
-	"find-me-a-job/internal/adapters/csv"
 	"find-me-a-job/internal/adapters/gemini"
 	"find-me-a-job/internal/adapters/linkedin"
 	"find-me-a-job/internal/adapters/smtp"
@@ -41,27 +40,29 @@ func main() {
 
 	searcher := linkedin.NewClient(cfg.RapidLinkedin, timeout)
 
-	var aiClient ports.AIClient
-	if cfg.AI.Provider == "gemini" {
-		aiClient, err = gemini.NewClient(ctx, cfg.AI.Model)
-	} else {
-		slog.Error("AI init failed", "error", fmt.Errorf("ai provider is not supported: %s", cfg.AI.Provider))
-		os.Exit(1)
-	}
-	if err != nil {
-		slog.Error("AI init failed", "error", err)
-		os.Exit(1)
+	var analyzer *application.JobAnalyzer
+	if cfg.AI.Enabled {
+		var aiClient ports.AIClient
+		if cfg.AI.Provider == "gemini" {
+			aiClient, err = gemini.NewClient(ctx, cfg.AI.Model)
+		} else {
+			slog.Error("AI init failed", "error", fmt.Errorf("ai provider is not supported: %s", cfg.AI.Provider))
+			os.Exit(1)
+		}
+		if err != nil {
+			slog.Error("AI init failed", "error", err)
+			os.Exit(1)
+		}
+		analyzer = application.NewJobAnalyzer(aiClient)
 	}
 
-	analyzer := application.NewJobAnalyzer(aiClient)
-	exporter := csv.NewExporter()
-
-	useCase := application.NewSearchJobs(searcher, analyzer, exporter, notifier, cfg.App.Name, cfg.App.RecipientEmails)
+	useCase := application.NewSearchJobs(searcher, analyzer, notifier, cfg.App.Name, cfg.App.RecipientEmails)
 
 	if err := useCase.Execute(ctx, application.SearchJobsInput{
 		SearchOptions: flags.searchOpts,
 		ResumeContent: cfg.User.ResumeContent,
 		Concurrency:   flags.concurrency,
+		AIEnabled:     cfg.AI.Enabled,
 	}); err != nil {
 		slog.Error("Application failed", "error", err)
 		os.Exit(1)
