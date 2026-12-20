@@ -30,6 +30,7 @@ type UserConfig struct {
 }
 
 type AIConfig struct {
+	Enabled  bool   `mapstructure:"enabled"`
 	Provider string `mapstructure:"provider"`
 	Model    string `mapstructure:"model"`
 }

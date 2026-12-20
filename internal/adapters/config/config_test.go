@@ -68,3 +68,23 @@ func TestStringToSliceHookFunc(t *testing.T) {
 		}
 	})
 }
+
+func TestAIEnabledConfig(t *testing.T) {
+	t.Setenv("AI_ENABLED", "")
+	cfg, err := New()
+	if err != nil {
+		t.Fatalf("New() returned error: %v", err)
+	}
+	if cfg.AI.Enabled {
+		t.Errorf("expected AI.Enabled to default to false, got true")
+	}
+
+	t.Setenv("AI_ENABLED", "true")
+	cfg, err = New()
+	if err != nil {
+		t.Fatalf("New() returned error: %v", err)
+	}
+	if !cfg.AI.Enabled {
+		t.Errorf("expected AI.Enabled to be true when AI_ENABLED=true")
+	}
+}
