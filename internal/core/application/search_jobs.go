@@ -149,9 +149,9 @@ func buildResultHeaders(aiEnabled bool) []string {
 		"Location",
 		"Seniority",
 		"Employment Type",
-		"Description",
 		"URL",
 		"External Apply URL",
+		"Description",
 	)
 }
 
@@ -191,9 +191,9 @@ func mapJobToRow(job domain.AnalyzedJob, aiEnabled bool) []string {
 		location,
 		job.Seniority,
 		employmentType,
-		job.DescriptionText,
 		job.URL,
 		job.ExternalApplyURL,
+		job.DescriptionText,
 	)
 }
 
@@ -267,18 +267,12 @@ func formatCollapsibleDescription(desc string) string {
 		preview = strings.TrimSpace(string(runes[:maxPreviewRunes]))
 	}
 
-	if !truncated {
-		return fmt.Sprintf("<div style=\"white-space: pre-wrap;\">%s</div>", html.EscapeString(normalized))
+	if truncated {
+		preview += "..."
 	}
 
 	return fmt.Sprintf(
-		"<details><summary style=\"cursor: pointer; list-style: none;\">"+
-			"<div style=\"white-space: pre-wrap; line-height: 1.4em; max-height: 5.6em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;\">%s...</div>"+
-			"<span style=\"color: #0366d6; font-size: 12px;\">Show full description</span>"+
-			"</summary>"+
-			"<div style=\"margin-top: 6px; padding-top: 6px; border-top: 1px solid #eee; white-space: pre-wrap;\">%s</div>"+
-			"</details>",
+		"<div style=\"white-space: pre-wrap; line-height: 1.4em; max-height: 5.6em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;\">%s</div>",
 		html.EscapeString(preview),
-		html.EscapeString(normalized),
 	)
 }
