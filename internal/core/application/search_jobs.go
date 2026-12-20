@@ -140,7 +140,6 @@ func buildResultHeaders(aiEnabled bool) []string {
 		headers = append(headers, "Match Score", "Match Reason", "Matching Skills", "Missing Skills")
 	}
 	return append(headers,
-		"Date Posted",
 		"Title",
 		"Company",
 		"Industry",
@@ -149,9 +148,10 @@ func buildResultHeaders(aiEnabled bool) []string {
 		"Location",
 		"Seniority",
 		"Employment Type",
+		"Description",
 		"URL",
 		"External Apply URL",
-		"Description",
+		"Date Posted",
 	)
 }
 
@@ -182,7 +182,6 @@ func mapJobToRow(job domain.AnalyzedJob, aiEnabled bool) []string {
 	}
 
 	return append(row,
-		job.DatePosted,
 		job.Title,
 		job.Organization,
 		job.LinkedinOrgIndustry,
@@ -191,9 +190,10 @@ func mapJobToRow(job domain.AnalyzedJob, aiEnabled bool) []string {
 		location,
 		job.Seniority,
 		employmentType,
+		job.DescriptionText,
 		job.URL,
 		job.ExternalApplyURL,
-		job.DescriptionText,
+		job.DatePosted,
 	)
 }
 
@@ -216,14 +216,26 @@ func buildResultsEmailBody(timestamp string, totalJobs int, headers []string, ro
 	}
 	b.WriteString("</tr></thead><tbody>")
 
+	urlIdx := -1
+	for i, h := range headers {
+		if h == "URL" {
+			urlIdx = i
+			break
+		}
+	}
+
 	for _, row := range rows {
+		jobURL := ""
+		if urlIdx >= 0 && urlIdx < len(row) {
+			jobURL = row[urlIdx]
+		}
 		b.WriteString("<tr>")
 		for i, cell := range row {
 			header := ""
 			if i < len(headers) {
 				header = headers[i]
 			}
-			b.WriteString(fmt.Sprintf("<td style=\"vertical-align: top;\">%s</td>", formatEmailCell(header, cell)))
+			b.WriteString(fmt.Sprintf("<td style=\"vertical-align: top;\">%s</td>", formatEmailCell(header, cell, jobURL)))
 		}
 		b.WriteString("</tr>")
 	}
@@ -232,21 +244,25 @@ func buildResultsEmailBody(timestamp string, totalJobs int, headers []string, ro
 	return b.String()
 }
 
-func formatEmailCell(header string, value string) string {
-	if (header == "URL" || header == "External Apply URL") && (strings.HasPrefix(value, "https://") || strings.HasPrefix(value, "http://")) {
+func formatEmailCell(header string, value string, jobURL string) string {
+	if (header == "URL" || header == "External Apply URL") && isHTTPURL(value) {
 		escaped := html.EscapeString(value)
 		return fmt.Sprintf("<a href=\"%s\">%s</a>", escaped, escaped)
 	}
 	if header == "Description" {
-		return formatCollapsibleDescription(value)
+		return formatTruncatedDescription(value, jobURL)
 	}
 	return html.EscapeString(value)
 }
 
-func formatCollapsibleDescription(desc string) string {
+func isHTTPURL(value string) bool {
+	return strings.HasPrefix(value, "https://") || strings.HasPrefix(value, "http://")
+}
+
+func formatTruncatedDescription(desc string, jobURL string) string {
 	const (
 		maxPreviewLines = 4
-		maxPreviewRunes = 280
+		maxPreviewRunes = 160
 	)
 
 	normalized := strings.TrimSpace(strings.ReplaceAll(desc, "\r\n", "\n"))
@@ -254,10 +270,19 @@ func formatCollapsibleDescription(desc string) string {
 		return ""
 	}
 
-	lines := strings.Split(normalized, "\n")
-	truncated := len(lines) > maxPreviewLines
-	if truncated {
-		lines = lines[:maxPreviewLines]
+	rawLines := strings.Split(normalized, "\n")
+	lines := make([]string, 0, maxPreviewLines)
+	truncated := false
+	for _, line := range rawLines {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" {
+			continue
+		}
+		if len(lines) == maxPreviewLines {
+			truncated = true
+			break
+		}
+		lines = append(lines, trimmed)
 	}
 
 	preview := strings.Join(lines, "\n")
@@ -267,12 +292,14 @@ func formatCollapsibleDescription(desc string) string {
 		preview = strings.TrimSpace(string(runes[:maxPreviewRunes]))
 	}
 
-	if truncated {
-		preview += "..."
+	if !truncated {
+		return fmt.Sprintf("<div style=\"white-space: pre-wrap;\">%s</div>", html.EscapeString(preview))
 	}
 
-	return fmt.Sprintf(
-		"<div style=\"white-space: pre-wrap; line-height: 1.4em; max-height: 5.6em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;\">%s</div>",
-		html.EscapeString(preview),
-	)
+	escaped := html.EscapeString(preview) + "..."
+	if isHTTPURL(jobURL) {
+		escapedURL := html.EscapeString(jobURL)
+		return fmt.Sprintf("<div style=\"white-space: pre-wrap;\">%s <a href=\"%s\">See more</a></div>", escaped, escapedURL)
+	}
+	return fmt.Sprintf("<div style=\"white-space: pre-wrap;\">%s</div>", escaped)
 }

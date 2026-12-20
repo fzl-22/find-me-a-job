@@ -69,7 +69,6 @@ func TestMapAnalyzedJobToRow(t *testing.T) {
 		"great fit",
 		"Go; AWS",
 		"Kafka",
-		"2026-01-01",
 		"Backend Engineer",
 		"Acme",
 		"Software",
@@ -78,9 +77,10 @@ func TestMapAnalyzedJobToRow(t *testing.T) {
 		"Jakarta",
 		"Mid",
 		"FULL_TIME",
+		"Go role",
 		"https://example.com/job",
 		"https://example.com/apply",
-		"Go role",
+		"2026-01-01",
 	}
 
 	if len(row) != len(want) {
@@ -95,7 +95,6 @@ func TestMapAnalyzedJobToRow(t *testing.T) {
 	rowNoAI := mapJobToRow(job, false)
 	wantNoAI := []string{
 		"123",
-		"2026-01-01",
 		"Backend Engineer",
 		"Acme",
 		"Software",
@@ -104,9 +103,10 @@ func TestMapAnalyzedJobToRow(t *testing.T) {
 		"Jakarta",
 		"Mid",
 		"FULL_TIME",
+		"Go role",
 		"https://example.com/job",
 		"https://example.com/apply",
-		"Go role",
+		"2026-01-01",
 	}
 	if len(rowNoAI) != len(wantNoAI) {
 		t.Fatalf("rowNoAI length = %d, want %d", len(rowNoAI), len(wantNoAI))
@@ -120,14 +120,14 @@ func TestMapAnalyzedJobToRow(t *testing.T) {
 
 func TestMapAnalyzedJobToRowDefaults(t *testing.T) {
 	row := mapJobToRow(domain.AnalyzedJob{}, true)
-	if row[11] != "Unknown" {
-		t.Errorf("empty location should default to Unknown, got %q", row[11])
+	if row[10] != "Unknown" {
+		t.Errorf("empty location should default to Unknown, got %q", row[10])
 	}
-	if row[13] != "Unknown" {
-		t.Errorf("empty employment type should default to Unknown, got %q", row[13])
+	if row[12] != "Unknown" {
+		t.Errorf("empty employment type should default to Unknown, got %q", row[12])
 	}
-	if row[10] != "FALSE" {
-		t.Errorf("non-remote should be FALSE, got %q", row[10])
+	if row[9] != "FALSE" {
+		t.Errorf("non-remote should be FALSE, got %q", row[9])
 	}
 }
 
@@ -241,10 +241,10 @@ func TestSearchJobsExecuteFetchError(t *testing.T) {
 	}
 }
 
-func TestFormatCollapsibleDescription(t *testing.T) {
+func TestFormatTruncatedDescription(t *testing.T) {
 	t.Run("short description is preserved", func(t *testing.T) {
-		got := formatCollapsibleDescription("Line 1\nLine 2")
-		if strings.Contains(got, "...") {
+		got := formatTruncatedDescription("Line 1\nLine 2", "https://example.com/job")
+		if strings.Contains(got, "...") || strings.Contains(got, "See more") {
 			t.Errorf("expected short description not to be truncated, got %s", got)
 		}
 		if !strings.Contains(got, "Line 1\nLine 2") {
@@ -252,14 +252,14 @@ func TestFormatCollapsibleDescription(t *testing.T) {
 		}
 	})
 
-	t.Run("more than 4 lines is truncated to 4 lines without duplicating full text", func(t *testing.T) {
+	t.Run("more than 4 lines is truncated with ellipsis and See more link", func(t *testing.T) {
 		desc := "Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6"
-		got := formatCollapsibleDescription(desc)
-		if strings.Contains(got, "<details>") {
-			t.Errorf("expected no <details> tag (stripped by Gmail), got %s", got)
-		}
+		got := formatTruncatedDescription(desc, "https://example.com/job")
 		if !strings.Contains(got, "Line 1\nLine 2\nLine 3\nLine 4...") {
 			t.Errorf("expected first 4 lines with ellipsis, got %s", got)
+		}
+		if !strings.Contains(got, `<a href="https://example.com/job">See more</a>`) {
+			t.Errorf("expected See more link, got %s", got)
 		}
 		if strings.Contains(got, "Line 6") {
 			t.Errorf("expected lines after 4th to be omitted, got %s", got)
@@ -268,7 +268,7 @@ func TestFormatCollapsibleDescription(t *testing.T) {
 
 	t.Run("long single-line description is truncated and escaped", func(t *testing.T) {
 		desc := strings.Repeat("Go & Cloud ", 40) + "<script>alert(1)</script>"
-		got := formatCollapsibleDescription(desc)
+		got := formatTruncatedDescription(desc, "")
 		if !strings.Contains(got, "...") {
 			t.Errorf("expected ellipsis for long description, got %s", got)
 		}
