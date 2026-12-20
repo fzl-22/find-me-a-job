@@ -50,24 +50,24 @@ jobs:
       - name: Find jobs
         run: |
           docker run --rm \
-            -e APP_NAME=${{ github.event.repository.name }} \
-            -e APP_RECIPIENT_EMAILS=${{ vars.APP_RECIPIENT_EMAILS }} \
-            -e APP_TIMEOUT_SECONDS=${{ vars.APP_TIMEOUT_SECONDS }} \
+            -e APP_NAME="${{ github.event.repository.name }}" \
+            -e APP_RECIPIENT_EMAILS="${{ vars.APP_RECIPIENT_EMAILS }}" \
+            -e APP_TIMEOUT_SECONDS="${{ vars.APP_TIMEOUT_SECONDS }}" \
             -e USER_RESUME_CONTENT="$USER_RESUME_CONTENT" \
-            -e RAPID_LINKEDIN_API_BASE_URL=${{ vars.RAPID_LINKEDIN_API_BASE_URL }} \
-            -e RAPID_LINKEDIN_API_HOST=${{ vars.RAPID_LINKEDIN_API_HOST }} \
-            -e RAPID_LINKEDIN_API_KEY=${{ secrets.RAPID_LINKEDIN_API_KEY }} \
-            -e RAPID_LINKEDIN_MOCK_FILE_PATH=${{ env.RAPID_LINKEDIN_MOCK_FILE_PATH }} \
-            -e TZ=${{ vars.TZ }} \
-            -e MAILER_HOST=${{ vars.MAILER_HOST }} \
-            -e MAILER_PORT=${{ vars.MAILER_PORT }} \
-            -e MAILER_USERNAME=${{ vars.MAILER_USERNAME }} \
-            -e MAILER_PASSWORD=${{ secrets.MAILER_PASSWORD }} \
-            -e MAILER_FROM=${{ vars.MAILER_FROM }} \
-            -e GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }} \
-            -e AI_ENABLED=${{ vars.AI_ENABLED }} \
-            -e AI_PROVIDER=${{ vars.AI_PROVIDER }} \
-            -e AI_MODEL=${{ vars.AI_MODEL }} \
+            -e RAPID_LINKEDIN_API_BASE_URL="${{ vars.RAPID_LINKEDIN_API_BASE_URL }}" \
+            -e RAPID_LINKEDIN_API_HOST="${{ vars.RAPID_LINKEDIN_API_HOST }}" \
+            -e RAPID_LINKEDIN_API_KEY="${{ secrets.RAPID_LINKEDIN_API_KEY }}" \
+            -e RAPID_LINKEDIN_MOCK_FILE_PATH="${{ env.RAPID_LINKEDIN_MOCK_FILE_PATH }}" \
+            -e TZ="${{ vars.TZ }}" \
+            -e MAILER_HOST="${{ vars.MAILER_HOST }}" \
+            -e MAILER_PORT="${{ vars.MAILER_PORT }}" \
+            -e MAILER_USERNAME="${{ vars.MAILER_USERNAME }}" \
+            -e MAILER_PASSWORD="${{ secrets.MAILER_PASSWORD }}" \
+            -e MAILER_FROM="${{ vars.MAILER_FROM }}" \
+            -e GEMINI_API_KEY="${{ secrets.GEMINI_API_KEY }}" \
+            -e AI_ENABLED="${{ vars.AI_ENABLED }}" \
+            -e AI_PROVIDER="${{ vars.AI_PROVIDER }}" \
+            -e AI_MODEL="${{ vars.AI_MODEL }}" \
             ${{ env.DOCKER_IMAGE }} \
             --advanced-title-filter="${{ vars.PARAM_ADVANCED_TITLE_FILTER }}" \
             --location-filter="${{ vars.PARAM_LOCATION_FILTER }}" \
