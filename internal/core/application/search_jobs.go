@@ -237,5 +237,48 @@ func formatEmailCell(header string, value string) string {
 		escaped := html.EscapeString(value)
 		return fmt.Sprintf("<a href=\"%s\">%s</a>", escaped, escaped)
 	}
+	if header == "Description" {
+		return formatCollapsibleDescription(value)
+	}
 	return html.EscapeString(value)
+}
+
+func formatCollapsibleDescription(desc string) string {
+	const (
+		maxPreviewLines = 4
+		maxPreviewRunes = 280
+	)
+
+	normalized := strings.TrimSpace(strings.ReplaceAll(desc, "\r\n", "\n"))
+	if normalized == "" {
+		return ""
+	}
+
+	lines := strings.Split(normalized, "\n")
+	truncated := len(lines) > maxPreviewLines
+	if truncated {
+		lines = lines[:maxPreviewLines]
+	}
+
+	preview := strings.Join(lines, "\n")
+	runes := []rune(preview)
+	if len(runes) > maxPreviewRunes {
+		truncated = true
+		preview = strings.TrimSpace(string(runes[:maxPreviewRunes]))
+	}
+
+	if !truncated {
+		return fmt.Sprintf("<div style=\"white-space: pre-wrap;\">%s</div>", html.EscapeString(normalized))
+	}
+
+	return fmt.Sprintf(
+		"<details><summary style=\"cursor: pointer; list-style: none;\">"+
+			"<div style=\"white-space: pre-wrap; line-height: 1.4em; max-height: 5.6em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;\">%s...</div>"+
+			"<span style=\"color: #0366d6; font-size: 12px;\">Show full description</span>"+
+			"</summary>"+
+			"<div style=\"margin-top: 6px; padding-top: 6px; border-top: 1px solid #eee; white-space: pre-wrap;\">%s</div>"+
+			"</details>",
+		html.EscapeString(preview),
+		html.EscapeString(normalized),
+	)
 }

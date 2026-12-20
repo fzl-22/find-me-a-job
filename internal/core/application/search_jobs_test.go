@@ -240,3 +240,46 @@ func TestSearchJobsExecuteFetchError(t *testing.T) {
 		t.Errorf("expected an HTML error message, got %+v", notifier.messages)
 	}
 }
+
+func TestFormatCollapsibleDescription(t *testing.T) {
+	t.Run("short description is not wrapped in details", func(t *testing.T) {
+		got := formatCollapsibleDescription("Line 1\nLine 2")
+		if strings.Contains(got, "<details>") {
+			t.Errorf("expected short description not to use <details>, got %s", got)
+		}
+		if !strings.Contains(got, "Line 1\nLine 2") {
+			t.Errorf("expected content in output, got %s", got)
+		}
+	})
+
+	t.Run("more than 4 lines is collapsible with 4-line preview", func(t *testing.T) {
+		desc := "Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6"
+		got := formatCollapsibleDescription(desc)
+		if !strings.Contains(got, "<details>") || !strings.Contains(got, "<summary") {
+			t.Errorf("expected <details>/<summary> for >4 lines, got %s", got)
+		}
+		if !strings.Contains(got, "-webkit-line-clamp: 4") {
+			t.Errorf("expected 4-line clamp in summary, got %s", got)
+		}
+		if !strings.Contains(got, "Line 1\nLine 2\nLine 3\nLine 4...") {
+			t.Errorf("expected first 4 lines in preview, got %s", got)
+		}
+		if !strings.Contains(got, "Line 6") {
+			t.Errorf("expected full description inside details, got %s", got)
+		}
+	})
+
+	t.Run("long single-line description is collapsible and escaped", func(t *testing.T) {
+		desc := strings.Repeat("Go & Cloud ", 40) + "<script>alert(1)</script>"
+		got := formatCollapsibleDescription(desc)
+		if !strings.Contains(got, "<details>") {
+			t.Errorf("expected <details> for long description, got %s", got)
+		}
+		if strings.Contains(got, "<script>") {
+			t.Errorf("expected HTML to be escaped, got %s", got)
+		}
+		if !strings.Contains(got, "&lt;script&gt;alert(1)&lt;/script&gt;") {
+			t.Errorf("expected escaped script tag in output, got %s", got)
+		}
+	})
+}
